@@ -53,7 +53,7 @@
   <div class="wrap">
     <div class="crumbs"><a href="index.html">Home</a> / <a href="admissions.html">Admissions</a> / Application form</div>
     <h1>Application form</h1>
-    <p class="lede">Four short parts. Your answers stay on this page until you pay and submit at the end.</p>
+    <p class="lede">Four short parts. What you type is kept on this phone or computer until you submit, so a reload won&rsquo;t lose it. You pay only at the end.</p>
   </div>
 </section>
 
@@ -130,6 +130,16 @@
     </form>
 
     <aside>
+      <div class="panel" id="resume">
+        <h3>Continue your application</h3>
+        <p>Started before, or paid but didn&rsquo;t finish? Sign in with the email and password you chose. We&rsquo;ll open your application where you stopped. If you already paid the &#8358;7,500 fee, we finish it without charging you again.</p>
+        <form id="resume-form" novalidate>
+          <div class="field"><label for="resume-email">Email</label><input id="resume-email" type="email" autocomplete="email" required></div>
+          <div class="field"><label for="resume-password">Password</label><input id="resume-password" type="password" autocomplete="current-password" required></div>
+          <button type="submit" class="btn btn-line" id="resume-btn">Continue my application</button>
+          <div class="form-status" id="resume-status" role="status" aria-live="polite"></div>
+        </form>
+      </div>
       <div class="panel">
         <h3>Before you start</h3>
         <ul class="checklist">

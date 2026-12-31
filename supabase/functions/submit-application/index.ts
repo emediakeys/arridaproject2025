@@ -6,7 +6,12 @@
 // applications/<their id>/. This function then confirms the payment with
 // Paystack, makes sure the reference was not used before, and only then saves
 // the student (as PAID), their profile and the payment.
-import { adminClient, callerFrom, cors, json, verifyPaystack } from "../_shared/paystack.ts";
+//
+// With { recover: true } and no form, it looks up the signed-in applicant's
+// paid form fee on Paystack and finishes the application from the details
+// that were sent along with that payment. This covers a page that was closed
+// or lost its connection after paying.
+import { adminClient, callerFrom, cors, json, metadataOf, paidByEmail, PayError, verifyPaystack } from "../_shared/paystack.ts";
 
 const PROGRAMMES = [
   "Community Health Extension Workers",
@@ -26,10 +31,45 @@ Deno.serve(async (req) => {
     const user = await callerFrom(req);
     if (!user) return json({ error: "Please start the form again." }, 401);
 
-    const body = await req.json();
-    const reference = clean(body.reference, 100) ?? "";
-    const f = body.fields ?? {};
-    const docs = body.documents ?? {};
+    const body = await req.json().catch(() => ({}));
+    const db = adminClient();
+    const email = (user.email ?? "").toLowerCase();
+
+    const { data: existing } = await db.from("students")
+      .select("admission_no, first_name, last_name, course_applied, email, created_at, payment_ref")
+      .eq("user_id", user.id).maybeSingle();
+    if (existing) {
+      return json({ status: "already_submitted", admission_no: existing.admission_no, student: existing, reference: existing.payment_ref });
+    }
+
+    let reference = "";
+    let f: Record<string, unknown> = {};
+    let docs: Record<string, unknown> = {};
+    let amountNaira = 0;
+
+    if (body.recover === true) {
+      const paid = await paidByEmail(email, "Application", "APP-");
+      let found = null;
+      for (const tx of paid) {
+        const { data: used } = await db.from("payments").select("reference").eq("reference", tx.reference).maybeSingle();
+        const meta = metadataOf(tx);
+        if (!used && meta.user_id === user.id && meta.fields && meta.documents) { found = { tx, meta }; break; }
+      }
+      if (!found) {
+        return json({
+          error: "We could not find an unused form fee payment for this email. If you paid, call the college with your payment reference.",
+          code: "no_payment_found",
+        }, 404);
+      }
+      reference = String(found.tx.reference);
+      f = found.meta.fields as Record<string, unknown>;
+      docs = found.meta.documents as Record<string, unknown>;
+      amountNaira = Number(found.tx.amount) / 100;
+    } else {
+      reference = clean(body.reference, 100) ?? "";
+      f = body.fields ?? {};
+      docs = body.documents ?? {};
+    }
 
     const course = clean(f.course);
     if (!course || !PROGRAMMES.includes(course)) return json({ error: "Choose a programme." }, 400);
@@ -47,17 +87,12 @@ Deno.serve(async (req) => {
       return json({ error: "Your passport photo and O'Level result are required." }, 400);
     }
 
-    const db = adminClient();
-
-    const { data: existing } = await db.from("students")
-      .select("admission_no").eq("user_id", user.id).maybeSingle();
-    if (existing) return json({ status: "already_submitted", admission_no: existing.admission_no });
-
     const { data: used } = await db.from("payments").select("reference").eq("reference", reference).maybeSingle();
     if (used) return json({ error: "This payment reference has already been used." }, 409);
 
-    const email = (user.email ?? "").toLowerCase();
-    const { amountNaira } = await verifyPaystack(reference, "Application", email);
+    if (!body.recover) {
+      ({ amountNaira } = await verifyPaystack(reference, "Application", email));
+    }
 
     const { data: student, error: sErr } = await db.from("students").insert({
       user_id: user.id,
@@ -99,8 +134,9 @@ Deno.serve(async (req) => {
       secondary_school: clean(f.prevSchool, 200),
     });
 
-    return json({ status: "success", student });
+    return json({ status: "success", student, reference, fields: { middleName: clean(f.middleName, 80), phone: clean(f.phone, 30) } });
   } catch (e) {
-    return json({ error: (e as Error).message }, 400);
+    const code = e instanceof PayError ? e.code : undefined;
+    return json({ error: (e as Error).message, code }, 400);
   }
 });

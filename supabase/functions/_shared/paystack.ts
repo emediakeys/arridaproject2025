@@ -38,26 +38,61 @@ export async function callerFrom(req: Request) {
   return data.user;
 }
 
+// An error that carries a short code the browser can act on.
+export class PayError extends Error {
+  code: string;
+  constructor(code: string, message: string) { super(message); this.code = code; }
+}
+
+async function paystack(path: string) {
+  const res = await fetch(`https://api.paystack.co${path}`, {
+    headers: { Authorization: `Bearer ${Deno.env.get("PAYSTACK_SECRET_KEY")}` },
+  });
+  const body = await res.json().catch(() => null);
+  return { ok: res.ok, status: res.status, body };
+}
+
+// Paystack can send metadata back as an object or as a JSON string.
+export function metadataOf(tx: { metadata?: unknown }): Record<string, unknown> {
+  const m = tx?.metadata;
+  if (m && typeof m === "object") return m as Record<string, unknown>;
+  if (typeof m === "string") { try { return JSON.parse(m) ?? {}; } catch { return {}; } }
+  return {};
+}
+
 // Ask Paystack about a reference and check it paid the right fee in naira,
 // from the same email address.
 export async function verifyPaystack(reference: string, feeType: string, email: string) {
   const fee = FEES[feeType];
   if (!fee) throw new Error("Unknown fee type.");
-  if (!/^[A-Za-z0-9_.=-]{6,100}$/.test(reference)) throw new Error("Invalid payment reference.");
+  if (!/^[A-Za-z0-9_.=-]{6,100}$/.test(reference)) throw new PayError("bad_reference", "Invalid payment reference.");
 
-  const res = await fetch(
-    `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
-    { headers: { Authorization: `Bearer ${Deno.env.get("PAYSTACK_SECRET_KEY")}` } },
-  );
-  const body = await res.json().catch(() => null);
+  const { ok, status, body } = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`);
   const tx = body?.data;
-  if (!res.ok || !tx) throw new Error("Could not confirm this payment with Paystack.");
-  if (tx.status !== "success") throw new Error("Paystack says this payment did not go through.");
+  if ((status === 400 || status === 404) && !tx) {
+    throw new PayError("not_paid", "Paystack has no completed payment with this reference.");
+  }
+  if (!ok || !tx) throw new PayError("paystack_unreachable", "Could not confirm this payment with Paystack.");
+  if (tx.status !== "success") throw new PayError("not_paid", "Paystack says this payment did not go through.");
   if (tx.currency !== "NGN") throw new Error("Payment was not made in naira.");
   if (Number(tx.amount) < fee * 100) throw new Error("The amount paid is less than the fee.");
   const paidBy = String(tx.customer?.email ?? "").toLowerCase();
   if (paidBy && paidBy !== email.toLowerCase()) {
     throw new Error("This payment was made with a different email address.");
   }
-  return { amountNaira: Number(tx.amount) / 100, fee };
+  return { amountNaira: Number(tx.amount) / 100, fee, tx };
+}
+
+// Successful payments of a fee made from this email address, newest first.
+export async function paidByEmail(email: string, feeType: string, prefix: string) {
+  const fee = FEES[feeType];
+  const c = await paystack(`/customer/${encodeURIComponent(email)}`);
+  const customerId = c.body?.data?.id;
+  if (!c.ok || !customerId) return [];
+  const t = await paystack(`/transaction?customer=${customerId}&status=success&perPage=50`);
+  if (!t.ok || !Array.isArray(t.body?.data)) throw new PayError("paystack_unreachable", "Could not reach Paystack. Please try again.");
+  return (t.body.data as Array<Record<string, any>>)
+    .filter((tx) => String(tx.reference ?? "").startsWith(prefix))
+    .filter((tx) => tx.currency === "NGN" && Number(tx.amount) >= fee * 100)
+    .filter((tx) => String(tx.customer?.email ?? "").toLowerCase() === email.toLowerCase());
 }

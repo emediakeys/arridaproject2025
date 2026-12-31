@@ -14,6 +14,10 @@
   var db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
   var MAX_BYTES = 1024 * 1024;
   var PENDING_KEY = 'arrida_pending_application';
+  var DRAFT_KEY = 'arrida_application_draft';
+  // Typed answers that are kept on this device (never passwords or files).
+  var DRAFT_FIELDS = ['firstName', 'lastName', 'middleName', 'dob', 'gender', 'state', 'lga', 'phone',
+    'address', 'email', 'course', 'prevSchool', 'nokName', 'nokRelationship', 'nokPhone'];
 
   var form = document.getElementById('apply');
   var parts = form.querySelectorAll('.part');
@@ -33,6 +37,38 @@
     Array.prototype.forEach.call(sel.options, function (o) { if (o.value === wanted) sel.value = wanted; });
   }
 
+  // Keep typed answers on this device, so a reload or a dropped connection
+  // does not wipe the form.
+  var syncTimer = null;
+  function saveDraft() {
+    var d = { part: part, saved: Date.now() };
+    DRAFT_FIELDS.forEach(function (id) { var el = document.getElementById(id); if (el) d[id] = el.value; });
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) { /* storage full or off */ }
+    // Once the applicant has an account (after part 2), also keep the draft
+    // with their account, so they can carry on from another phone or computer.
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      db.auth.getSession().then(function (s) {
+        if (s.data.session) db.auth.updateUser({ data: { application_draft: d } });
+      });
+    }, 1500);
+  }
+  function applyDraft(d) {
+    DRAFT_FIELDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && typeof d[id] === 'string' && d[id] && !(id === 'course' && wanted)) el.value = d[id];
+    });
+  }
+  function loadDraft() {
+    var d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { d = null; }
+    if (!d) return null;
+    applyDraft(d);
+    return d;
+  }
+  form.addEventListener('input', saveDraft);
+  form.addEventListener('change', saveDraft);
+
   function say(msg, good) {
     status.className = 'form-status ' + (good ? 'ok' : 'bad');
     status.textContent = msg;
@@ -50,6 +86,7 @@
     btnPay.hidden = n !== 4;
     if (n === 4) buildReview();
     say('');
+    saveDraft();
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -86,7 +123,22 @@
     return ok;
   }
 
-  btnNext.addEventListener('click', function () { if (checkPart(part)) show(part + 1); });
+  btnNext.addEventListener('click', async function () {
+    if (!checkPart(part)) return;
+    if (part === 2) {
+      // Make the portal account now, so the application can be continued
+      // later from any device by signing in.
+      btnNext.disabled = true; btnNext.textContent = 'Saving...';
+      try {
+        await ensureAccount(val('email').toLowerCase(), document.getElementById('password').value);
+      } catch (err) {
+        btnNext.disabled = false; btnNext.textContent = 'Continue';
+        return say((err.message || 'Could not create your account.') + ' If you started before, use "Continue your application" on this page.');
+      }
+      btnNext.disabled = false; btnNext.textContent = 'Continue';
+    }
+    show(part + 1);
+  });
   btnBack.addEventListener('click', function () { show(part - 1); });
 
   // Passport: show a preview and shrink it, so phone photos fit the 1 MB limit
@@ -176,11 +228,18 @@
     }
     if (data.status === 'success' || data.status === 'already_submitted') {
       localStorage.removeItem(PENDING_KEY);
+      localStorage.removeItem(DRAFT_KEY);
       var st = data.student || { admission_no: data.admission_no };
       finish(st, pending);
       return;
     }
     busy(false);
+    if (pending.started && data.code === 'not_paid') {
+      // The payment window was lost before paying: nothing was charged.
+      localStorage.removeItem(PENDING_KEY);
+      btnPay.textContent = 'Pay \u20A67,500 and submit';
+      return say('Your last payment did not go through, so nothing was charged. Your answers are still here. Choose your documents again and press Pay when you are ready.');
+    }
     btnPay.textContent = 'Try saving again';
     btnPay.onclick = function () { submit(pending); };
     say('Your payment went through, but the application was not saved yet: ' + (data.error || 'connection problem') +
@@ -231,7 +290,10 @@
 
       busy(true, 'Opening Paystack...');
       var reference = 'APP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-      var pending = { reference: reference, fields: fields(), documents: documents, email: email };
+      var pending = { reference: reference, fields: fields(), documents: documents, email: email, started: true };
+      // Keep the reference before paying: if the page dies during payment,
+      // reopening the form asks the server whether this reference was paid.
+      localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
 
       var handler = PaystackPop.setup({
         key: cfg.PAYSTACK_PUBLIC_KEY,
@@ -239,13 +301,24 @@
         amount: cfg.APPLICATION_FEE_NAIRA * 100,
         currency: 'NGN',
         ref: reference,
-        metadata: { purpose: 'Application form', programme: pending.fields.course },
+        // The details also travel with the payment, so the college can finish
+        // the application from Paystack's own record if this page is lost.
+        metadata: {
+          purpose: 'Application form',
+          programme: pending.fields.course,
+          user_id: user.id,
+          fields: pending.fields,
+          documents: documents
+        },
         callback: function (res) {
           pending.reference = res.reference;
+          pending.started = false;
           localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
           submit(pending);
         },
         onClose: function () {
+          // Closed without paying: forget the reference, keep the typed answers.
+          localStorage.removeItem(PENDING_KEY);
           busy(false);
           say('The payment window was closed before payment. Your documents are uploaded; press the button again when you are ready to pay.');
         }
@@ -269,6 +342,75 @@
       });
     }
   } catch (e) { /* ignore */ }
+
+  // Restore typed answers from an earlier visit
+  var draft = loadDraft();
+  if (!draft) {
+    db.auth.getSession().then(function (s) {
+      var md = s.data.session && s.data.session.user.user_metadata;
+      if (md && md.application_draft && !localStorage.getItem(PENDING_KEY)) {
+        applyDraft(md.application_draft);
+        say('Welcome back. Your answers from last time are filled in. Your documents need to be chosen again.', true);
+      }
+    });
+  }
+  if (draft && !localStorage.getItem(PENDING_KEY)) {
+    var anyTyped = DRAFT_FIELDS.some(function (id) { return id !== 'course' && draft[id]; });
+    if (anyTyped) say('Welcome back. Your answers from last time are filled in. Your documents need to be chosen again.', true);
+  }
+
+  // "Already paid?": sign in, then the server looks for a paid form fee from
+  // this account and finishes the application from the payment record.
+  var resumeForm = document.getElementById('resume-form');
+  if (resumeForm) {
+    var rStatus = document.getElementById('resume-status');
+    var rBtn = document.getElementById('resume-btn');
+    var rSay = function (msg, good) { rStatus.className = 'form-status ' + (good ? 'ok' : 'bad'); rStatus.textContent = msg; };
+    resumeForm.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var em = document.getElementById('resume-email').value.trim().toLowerCase();
+      var pw = document.getElementById('resume-password').value;
+      if (!/^\S+@\S+\.\S+$/.test(em) || !pw) return rSay('Enter the email and password you applied with.');
+      rBtn.disabled = true; rBtn.textContent = 'Checking...';
+      try {
+        var s0 = await db.auth.getSession();
+        if (s0.data.session && s0.data.session.user.email !== em) await db.auth.signOut();
+        var si = await db.auth.signInWithPassword({ email: em, password: pw });
+        if (si.error) throw new Error('That email and password did not match an applicant account.');
+        var r = await db.functions.invoke('submit-application', { body: { recover: true } });
+        var data = r.data || {};
+        if (r.error && r.error.context && typeof r.error.context.json === 'function') {
+          try { data = await r.error.context.json(); } catch (x) { /* keep data */ }
+        }
+        if (data.status === 'success' || data.status === 'already_submitted') {
+          localStorage.removeItem(PENDING_KEY); localStorage.removeItem(DRAFT_KEY);
+          var st = data.student || { admission_no: data.admission_no };
+          var f = data.fields || {};
+          finish(st, { fields: { firstName: st.first_name || f.firstName, lastName: st.last_name || f.lastName, middleName: f.middleName,
+            course: st.course_applied || f.course, phone: f.phone }, email: em, reference: data.reference || '' });
+          return;
+        }
+        if (data.code === 'no_payment_found') {
+          var who = (await db.auth.getUser()).data.user;
+          var remote = who && who.user_metadata && who.user_metadata.application_draft;
+          if (remote) {
+            applyDraft(remote);
+            document.getElementById('email').value = em;
+            var go = Math.min(Math.max(Number(remote.part) || 1, 1), 4);
+            show(go);
+            rSay('Your application is open again where you stopped. Choose your passport photo and documents again before you pay.', true);
+            return;
+          }
+          return rSay('You have an account but no saved application yet. Fill in the form on this page; you will not be charged twice.', true);
+        }
+        rSay(data.error || 'We could not finish your application. Please call the college.');
+      } catch (err) {
+        rSay(err.message || 'Something went wrong. Please try again.');
+      } finally {
+        rBtn.disabled = false; rBtn.textContent = 'Continue my application';
+      }
+    });
+  }
 
   // Application slip
   document.getElementById('slip').addEventListener('click', function () {

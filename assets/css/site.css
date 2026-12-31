@@ -357,3 +357,8 @@ fieldset.part { border: 0; margin: 0; padding: 0; min-width: 0; }
 .link-list li { border-bottom:1px solid var(--line); }
 .link-list a { display:block; padding:16px 0; font-weight:600; color:var(--green-800); text-decoration:none; }
 .link-list a:hover { color:var(--green-700); text-decoration:underline; }
+
+/* Anything marked hidden stays hidden, even when a class sets display */
+[hidden] { display: none !important; }
+#resume form { display: grid; gap: 12px; }
+#resume p { margin-top: 0; }

@@ -232,6 +232,10 @@ p { margin: 0 0 1em; }
 .news-item p { color: var(--ink-2); font-size: 16px; white-space: pre-line; }
 .news-list.stacked { grid-template-columns: 1fr; max-width: 760px; }
 .news-empty { color: var(--ink-3); }
+.news-share { margin-top: 10px; background: none; border: 1px solid var(--line, #cfd6cf); border-radius: 4px; padding: 4px 12px; font: inherit; font-size: 14px; color: var(--green-900); cursor: pointer; }
+.news-share:hover { border-color: var(--green-900); }
+.news-shared { display: inline-block; margin-top: 10px; font-size: 14px; color: var(--ink-3); }
+.news-target { background: #f3f6f1; outline: 8px solid #f3f6f1; }
 @media (max-width: 900px) { .news-list { grid-template-columns: 1fr; } }
 
 /* ---------- Gallery ---------- */

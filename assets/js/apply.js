@@ -57,7 +57,10 @@
     clearTimeout(syncTimer);
     syncTimer = setTimeout(function () {
       db.auth.getSession().then(function (s) {
-        if (s.data.session) db.auth.updateUser({ data: { application_draft: d } });
+        // Only into this applicant's own account: the browser may be signed in
+        // as someone else (a staff member, or an earlier applicant).
+        var u = s.data.session && s.data.session.user;
+        if (u && u.email && u.email.toLowerCase() === String(d.email || '').trim().toLowerCase()) db.auth.updateUser({ data: { application_draft: d } });
       });
     }, 1500);
   }
@@ -343,7 +346,9 @@
     var saved = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null');
     if (saved && saved.reference) {
       db.auth.getSession().then(function (s) {
-        if (!s.data.session) return;
+        // Finish it only for the account that paid, never for whoever else is signed in here.
+        var u = s.data.session && s.data.session.user;
+        if (!u || !saved.email || String(u.email || '').toLowerCase() !== String(saved.email).toLowerCase()) return;
         show(4);
         say('We found a payment (' + saved.reference + ') that was not saved yet. Saving it now...', true);
         submit(saved);

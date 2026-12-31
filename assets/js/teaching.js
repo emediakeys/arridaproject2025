@@ -5,6 +5,8 @@
 // academic board and the registrar, who publishes them.
 // At the end of the session the registrar confirms promotion lists, and the
 // postings coordinator places students at hospitals and community sites.
+// Final-year students then go through clearance, the graduation list,
+// certificates and transcripts (exit-staff.js).
 // Every action is checked again by the database, so a button here never
 // grants more than the person's role.
 (function () {
@@ -488,6 +490,8 @@
     promotion: { label: 'Promotion', show: function (r) { return r.registrar || r.exams_officer || r.hod; }, draw: renderPromotion },
     postings: { label: 'Postings', show: function (r) { return r.postings_coordinator || r.hod || r.registrar || r.lecturer; }, draw: renderPostings }
   };
+  // Clearance, graduation, transcripts and alumni come from exit-staff.js.
+  if (window.ArridaExitTabs) Object.assign(TABS, window.ArridaExitTabs({ db: db, state: state, rpc: rpc, flash: flash, esc: esc, when: when, msg: msg, input: input, btn: btn, btn2: btn2 }));
   function render() {
     var tabs = Object.keys(TABS).filter(function (t) { return TABS[t].show(state.roles); });
     if (tabs.indexOf(state.tab) < 0) state.tab = tabs[0];
@@ -514,7 +518,9 @@
     var s = await db.auth.getSession();
     var user = s.data && s.data.session && s.data.session.user;
     if (!user) return signIn();
-    var names = ['admin', 'registrar', 'hod', 'level_adviser', 'lecturer', 'exams_officer', 'postings_coordinator'];
+    // If another account signs in or out on this browser, start again as that account.
+    if (db.auth.onAuthStateChange) db.auth.onAuthStateChange(function (e, ss) { var id = ss && ss.user ? ss.user.id : null; if (e !== 'INITIAL_SESSION' && id !== user.id) location.reload(); });
+    var names = ['admin', 'registrar', 'hod', 'level_adviser', 'lecturer', 'exams_officer', 'postings_coordinator', 'bursar', 'librarian'];
     var checks = await Promise.all(names.map(function (r) { return db.rpc('has_role', { want: r }); }));
     if (checks[0].error) { app.innerHTML = '<p class="text-gray-700">The college tables aren\u2019t on the database yet.</p>'; return; }
     names.forEach(function (n, i) { state.roles[n] = checks[i].data === true; });

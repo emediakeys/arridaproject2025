@@ -8,9 +8,9 @@
   var app = document.getElementById('setup-app');
   var state = { tab: 'programmes', roles: {}, refs: {}, editing: null, me: null };
 
-  var ROLES = ['admin', 'registrar', 'bursar', 'exams_officer', 'hod', 'level_adviser', 'lecturer', 'postings_coordinator'];
+  var ROLES = ['admin', 'registrar', 'bursar', 'exams_officer', 'hod', 'level_adviser', 'lecturer', 'postings_coordinator', 'librarian'];
   var ROLE_NAMES = { admin: 'Admin', registrar: 'Registrar', bursar: 'Bursar', exams_officer: 'Exams officer', hod: 'Head of department',
-    level_adviser: 'Level adviser', lecturer: 'Lecturer', postings_coordinator: 'Postings coordinator' };
+    level_adviser: 'Level adviser', lecturer: 'Lecturer', postings_coordinator: 'Postings coordinator', librarian: 'Librarian' };
 
   var SECTIONS = {
     programmes: {
@@ -320,6 +320,8 @@
     var s = await db.auth.getSession();
     var user = s.data && s.data.session && s.data.session.user;
     if (!user) { app.innerHTML = '<p class="text-gray-700">Please <a class="text-green-700 underline" href="admin_portal.html">sign in to the staff portal</a> first.</p>'; return; }
+    // If another account signs in or out on this browser, start again as that account.
+    if (db.auth.onAuthStateChange) db.auth.onAuthStateChange(function (e, ss) { var id = ss && ss.user ? ss.user.id : null; if (e !== 'INITIAL_SESSION' && id !== user.id) location.reload(); });
     state.me = user;
     var staff = await db.rpc('is_staff');
     if (staff.error) { app.innerHTML = '<p class="text-gray-700">The college setup tables aren\u2019t on the database yet. Once they are added, this page will work.</p>'; return; }

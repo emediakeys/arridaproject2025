@@ -210,6 +210,8 @@
         async function checkAuth() {
             const { data: { session } } = await db.auth.getSession();
             if (session) {
+                // If another account signs in or out on this browser, start again as that account.
+                if (db.auth.onAuthStateChange) db.auth.onAuthStateChange((e, ss) => { const id = ss && ss.user ? ss.user.id : null; if (e !== 'INITIAL_SESSION' && id !== session.user.id) location.reload(); });
                 // Fetch Admin Profile to get 'assigned_course'
                 const { data } = await db.from('admins').select('*').eq('id', session.user.id).maybeSingle();
                 // Staff given the admin role in Staff & roles (no old admins row) get in too,
@@ -374,7 +376,7 @@
             e.preventDefault(); setLoading(true, "Posting...");
             const formData = { course: adminState.assignedCourse, title: e.target.title.value };
             if (type === 'news') {
-                formData.content = e.target.content.value; formData.visibility = e.target.visibility.value; formData.author_id = (await db.auth.getUser()).data.user.id;
+                formData.content = e.target.content.value; formData.visibility = 'public'; formData.author_id = (await db.auth.getUser()).data.user.id;
                 await db.from('announcements').insert(formData); loadAnnouncements();
             } else {
                 formData.description = e.target.description.value; formData.due_date = e.target.dueDate.value;
@@ -390,63 +392,24 @@
             });
         };
 
+        // College news: the school's own posts, shown on the public website's
+        // news section, where anyone can read and share them. Likes and
+        // comments were taken out; their old rows stay in the database.
         async function loadAnnouncements() {
-            const { data: posts } = await db.from('announcements').select('*, likes(count), comments(count)').eq('course', adminState.assignedCourse).order('date', { ascending: false });
-            const myId = `Admin (${adminState.username})`;
-            const { data: myLikes } = await db.from('likes').select('announcement_id').eq('user_identifier', myId);
-            const myLikedIds = (myLikes || []).map(l => l.announcement_id);
-
-            document.getElementById('newsList').innerHTML = posts.map((a, i) => {
-                const isLiked = myLikedIds.includes(a.id);
-                return `
+            const { data: posts } = await db.from('announcements').select('id, title, content, date, visibility').eq('course', adminState.assignedCourse).order('date', { ascending: false });
+            const e = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            document.getElementById('newsList').innerHTML = (posts || []).length ? posts.map(a => `
                 <div class="bg-white p-4 border rounded-xl mb-4 relative shadow-sm">
-                    <button onclick="handleDeletePost('${a.id}', 'announcements')" class="absolute top-4 right-4 text-gray-300 hover:text-red-500"><span data-lucide="trash-2" class="w-4 h-4"></span></button>
-                    <h4 class="font-bold text-lg text-gray-800">${a.title}</h4>
-                    <p class="text-sm text-gray-600 mt-1 mb-3 whitespace-pre-wrap">${a.content}</p>
+                    <button onclick="handleDeletePost('${e(a.id)}', 'announcements')" class="absolute top-4 right-4 text-gray-300 hover:text-red-500" title="Delete post"><span data-lucide="trash-2" class="w-4 h-4"></span></button>
+                    <h4 class="font-bold text-lg text-gray-800 pr-8">${e(a.title)}</h4>
+                    <p class="text-sm text-gray-600 mt-1 mb-3 whitespace-pre-wrap">${e(a.content)}</p>
                     <div class="flex items-center gap-4 text-xs text-gray-500 border-t pt-3">
-                        <button onclick="adminLike('${a.id}')" class="flex items-center gap-1 hover:text-red-500 transition ${isLiked ? 'text-red-500 fill-current' : ''}">
-                            <span data-lucide="heart" class="w-4 h-4"></span> ${a.likes[0].count}
-                        </button>
-                        <button onclick="toggleComments('${a.id}', 'comments-${i}')" class="flex items-center gap-1 hover:text-blue-500 transition">
-                            <span data-lucide="message-square" class="w-4 h-4"></span> ${a.comments[0].count}
-                        </button>
+                        ${a.visibility === 'public' ? '<span>On the website</span>' : '<span class="text-amber-700">Old portal-only post, not on the website</span>'}
                         <span class="ml-auto">${new Date(a.date).toLocaleDateString()}</span>
                     </div>
-                    <div id="comments-${i}" class="hidden mt-3 pt-3 bg-gray-50 -mx-4 -mb-4 p-4 rounded-b-xl border-t"></div>
-                </div>`;
-            }).join('');
+                </div>`).join('') : '<p class="text-sm text-gray-500">No posts yet.</p>';
             lucide.createIcons();
         }
-
-        window.adminLike = async function (id) {
-            const userId = `Admin (${adminState.username})`;
-            const { data: existing } = await db.from('likes').select('id').eq('announcement_id', id).eq('user_identifier', userId).maybeSingle();
-            if (existing) await db.from('likes').delete().eq('id', existing.id);
-            else await db.from('likes').insert({ announcement_id: id, user_identifier: userId });
-            loadAnnouncements();
-        };
-
-        window.toggleComments = async function (annId, divId) {
-            const div = document.getElementById(divId);
-            if (!div.classList.contains('hidden')) { div.classList.add('hidden'); return; }
-            div.classList.remove('hidden'); div.innerHTML = 'Loading comments...';
-            const { data } = await db.from('comments').select('*').eq('announcement_id', annId).order('date');
-            div.innerHTML = `<div class="space-y-2 max-h-40 overflow-y-auto mb-3 custom-scrollbar">
-                ${(data || []).map(c => {
-                const isAdmin = c.user_identifier.includes('Admin');
-                return `<div class="chat-bubble ${isAdmin ? 'chat-admin' : 'chat-student'}"><span class="font-bold text-xs block opacity-70 mb-1">${c.user_identifier}</span>${c.comment}</div>`;
-            }).join('')}
-                ${data.length === 0 ? '<p class="text-xs text-gray-400 text-center italic">No comments yet</p>' : ''}
-            </div>
-            <form onsubmit="adminComment(event, '${annId}', '${divId}')" class="flex gap-2"><input name="comment" class="flex-grow border rounded-full px-3 py-1 text-sm focus:outline-none focus:border-emerald-500" placeholder="Reply..." required><button type="submit" class="bg-green-700 text-white rounded-full w-8 h-8 flex items-center justify-center hover:bg-green-800"><span data-lucide="send" class="w-4 h-4"></span></button></form>`;
-            lucide.createIcons();
-        };
-
-        window.adminComment = async function (e, annId, divId) {
-            e.preventDefault();
-            await db.from('comments').insert({ announcement_id: annId, user_identifier: `Admin (${adminState.username})`, comment: e.target.comment.value });
-            toggleComments(annId, divId);
-        };
 
         async function loadAssignments() {
             const { data } = await db.from('assignments').select('*').eq('course', adminState.assignedCourse).order('due_date');
@@ -645,7 +608,7 @@
                 { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
                 { id: 'students', label: 'Students', icon: 'users' },
                 { id: 'subjects', label: 'Subjects', icon: 'book-open' },
-                { id: 'announcements', label: 'News & Posts', icon: 'megaphone' },
+                { id: 'announcements', label: 'College news', icon: 'megaphone' },
                 { id: 'assignments', label: 'Assignments', icon: 'clipboard-list' },
                 { id: 'exams', label: 'CBT Exams', icon: 'monitor' },
                 { id: 'results', label: 'Score Input', icon: 'calculator' },
@@ -679,7 +642,7 @@
             if (adminState.activeTab === 'students') return `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><div class="p-4 bg-gray-50 border-b font-bold">Student Directory</div><div id="studentTable" class="overflow-x-auto">Loading...</div></div>`;
             if (adminState.activeTab === 'subjects') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">Add Course</h3><form onsubmit="window.handleAddSubject(event)" class="space-y-4"><input name="code" placeholder="Code" class="w-full p-2 border rounded" required><input name="title" placeholder="Title" class="w-full p-2 border rounded" required><input name="unit" type="number" placeholder="Unit" class="w-full p-2 border rounded" required><button class="w-full bg-green-700 text-white py-2 rounded font-bold">Add</button></form></div><div class="md:col-span-2 bg-white rounded-xl shadow-sm border p-4"><h3 class="font-bold mb-4">Course List</h3><div id="subjectList">Loading...</div></div></div>`;
             if (adminState.activeTab === 'exams') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">Create CBT Exam</h3><form onsubmit="window.handleCreateExam(event)" class="space-y-4"><input name="title" placeholder="Exam Title" class="w-full p-2 border rounded" required><input name="duration" type="number" placeholder="Duration (Minutes)" class="w-full p-2 border rounded" required><button class="w-full bg-blue-600 text-white py-2 rounded font-bold">Create Exam</button></form></div><div class="md:col-span-2"><h3 class="font-bold mb-4">Manage Exams</h3><div id="examList">Loading...</div></div></div>`;
-            if (adminState.activeTab === 'announcements') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">Post News</h3><form onsubmit="window.handleAddPost(event, 'news')" class="space-y-4"><input name="title" placeholder="Title" class="w-full p-2 border rounded" required><textarea name="content" rows="4" placeholder="Message..." class="w-full p-2 border rounded" required></textarea><select name="visibility" class="w-full p-2 border rounded"><option value="public">Public (Homepage)</option><option value="private">Portal Only</option></select><button class="w-full bg-green-700 text-white py-2 rounded font-bold">Post</button></form></div><div class="md:col-span-2"><h3 class="font-bold mb-4">Recent Posts</h3><div id="newsList">Loading...</div></div></div>`;
+            if (adminState.activeTab === 'announcements') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">Post college news</h3><form onsubmit="window.handleAddPost(event, 'news')" class="space-y-4"><input name="title" placeholder="Title" class="w-full p-2 border rounded" required><textarea name="content" rows="4" placeholder="Message..." class="w-full p-2 border rounded" required></textarea><p class="text-xs text-gray-500">Posts go on the news section of the website, where anyone can read and share them.</p><button class="w-full bg-green-700 text-white py-2 rounded font-bold">Post</button></form></div><div class="md:col-span-2"><h3 class="font-bold mb-4">Recent Posts</h3><div id="newsList">Loading...</div></div></div>`;
             if (adminState.activeTab === 'assignments') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">New Assignment</h3><form onsubmit="window.handleAddPost(event, 'assignment')" class="space-y-4"><input name="title" placeholder="Title" class="w-full p-2 border rounded" required><textarea name="description" rows="4" placeholder="Instructions..." class="w-full p-2 border rounded" required></textarea><label class="block text-xs font-bold">Due Date</label><input type="date" name="dueDate" class="w-full p-2 border rounded" required><button class="w-full bg-blue-600 text-white py-2 rounded font-bold">Assign</button></form></div><div class="md:col-span-2 bg-white rounded-xl shadow-sm border p-4"><h3 class="font-bold mb-4">Active Assignments</h3><div id="assignmentList">Loading...</div></div></div>`;
             if (adminState.activeTab === 'attendance') return `<div id="attendanceContainer" class="max-w-6xl mx-auto"></div>`;
             if (adminState.activeTab === 'messages') return `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><div class="p-4 bg-gray-50 border-b font-bold">Messages from the website contact form</div><div id="messageList" class="divide-y">Loading...</div></div>`;

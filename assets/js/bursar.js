@@ -274,6 +274,8 @@
     var s = await db.auth.getSession();
     var user = s.data && s.data.session && s.data.session.user;
     if (!user) { app.innerHTML = '<p class="text-gray-700">Please <a class="text-green-700 underline" href="admin_portal.html">sign in to the staff portal</a> first.</p>'; return; }
+    // If another account signs in or out on this browser, start again as that account.
+    if (db.auth.onAuthStateChange) db.auth.onAuthStateChange(function (e, ss) { var id = ss && ss.user ? ss.user.id : null; if (e !== 'INITIAL_SESSION' && id !== user.id) location.reload(); });
     var bur = await db.rpc('has_role', { want: 'bursar' });
     if (bur.error) { app.innerHTML = '<p class="text-gray-700">The college tables aren\u2019t on the database yet.</p>'; return; }
     if (!bur.data) { app.innerHTML = '<p class="text-gray-700">The Bursary page is for the bursar and admins.</p>'; return; }

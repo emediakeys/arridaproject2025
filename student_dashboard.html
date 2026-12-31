@@ -22,6 +22,8 @@
     <script src="assets/js/receipt.js"></script>
     <script src="assets/js/fees-tab.js"></script>
     <script src="assets/js/teaching-tab.js"></script>
+    <script src="assets/js/exit-pdf.js"></script>
+    <script src="assets/js/exit-tab.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 
     <style>
@@ -298,17 +300,53 @@
             }
         });
 
+        // The saved student copy is only a shortcut for drawing the page. It is
+        // trusted only while the account signed in to this browser is the same
+        // student. Signing in elsewhere on this browser (the staff pages, another
+        // student) changes the account, so the copy is dropped and the person
+        // signs in again. Every read below goes by the signed-in account.
+        async function signedInId() {
+            const { data } = await db.auth.getSession();
+            return data && data.session && data.session.user ? data.session.user.id : null;
+        }
+        function dropStudent(note) {
+            localStorage.removeItem('studentData');
+            studentData = {};
+            renderLogin();
+            if (note) showMessage('Please sign in again', note, false);
+        }
+        const SWITCHED = 'Another account was signed in on this browser, so the student portal closed to keep each account\'s records apart.';
+        async function stillOwner() {
+            const uid = await signedInId();
+            if (uid && studentData.user_id === uid) return true;
+            dropStudent(uid ? SWITCHED : 'Your session ended.');
+            return false;
+        }
+
         async function checkAuth() {
             const stored = localStorage.getItem('studentData');
-            if (stored) {
-                studentData = JSON.parse(stored);
-                renderDashboard();
-                refreshStudentData(studentData.user_id);
-                listenForAnnouncements();
-            } else {
+            let cached = null;
+            try { cached = stored ? JSON.parse(stored) : null; } catch (e) { cached = null; }
+            const uid = await signedInId();
+            if (!cached || !uid || cached.user_id !== uid) {
+                localStorage.removeItem('studentData');
+                studentData = {};
                 renderLogin();
+                if (cached && uid) showMessage('Please sign in again', SWITCHED, false);
+                return;
             }
+            studentData = cached;
+            renderDashboard();
+            refreshStudentData(uid);
         }
+
+        // Another tab or page on this browser may sign in or out.
+        db.auth.onAuthStateChange((event, session) => {
+            if (event === 'PASSWORD_RECOVERY' || event === 'INITIAL_SESSION' || !studentData.user_id) return;
+            const uid = session && session.user ? session.user.id : null;
+            if (uid !== studentData.user_id) setTimeout(() => dropStudent(uid ? SWITCHED : 'Your session ended.'), 0);
+        });
+        window.addEventListener('focus', () => { if (studentData.user_id) stillOwner(); });
 
         // --- 3. GLOBAL FUNCTIONS (Attached to Window for onClick) ---
 
@@ -347,16 +385,21 @@
 
         async function refreshStudentData(userId) {
             try {
+                // Always the signed-in account, never a saved id.
+                const uid = await signedInId();
+                if (!uid || (userId && userId !== uid)) { setLoading(false); return dropStudent(uid ? SWITCHED : 'Your session ended.'); }
                 // 1. Fetch BASIC Student Data
                 const { data: student, error } = await db
                     .from('students')
                     .select(`*, student_profiles(*)`)
-                    .eq('user_id', userId)
+                    .eq('user_id', uid)
                     .single();
 
-                if (error || !student) {
+                if (error || !student || student.user_id !== uid) {
                     setLoading(false);
-                    if (!student) { alert("Profile not found."); await db.auth.signOut(); renderLogin(); }
+                    localStorage.removeItem('studentData'); studentData = {};
+                    renderLogin();
+                    showMessage('Not a student account', 'This account has no student record. Staff use the staff pages; students sign in with the email on their application.', false);
                     return;
                 }
 
@@ -411,7 +454,6 @@
                 localStorage.setItem('studentData', JSON.stringify(studentData));
 
                 // Listen for news in background
-                listenForAnnouncements();
 
                 if (document.getElementById('portalContent')) loadTabContent(currentTab);
                 else renderDashboard();
@@ -419,34 +461,6 @@
             } catch (e) { console.error(e); setLoading(false); }
             finally { setLoading(false); }
         }
-
-        // --- TOGGLE LIKE (CORRECTED) ---
-        window.toggleLike = async function (id, btn) {
-            const userId = studentData.admNo;
-
-            // 1. Optimistic Update (Visual)
-            const icon = btn.querySelector('i');
-            const isLiked = icon.classList.contains('fas'); // Solid heart = liked
-
-            // Flip Classes immediately
-            if (isLiked) {
-                icon.className = 'far fa-heart text-gray-500'; // Make Gray
-            } else {
-                icon.className = 'fas fa-heart text-red-500'; // Make Red
-            }
-
-            // 2. Database Operation
-            const { data: existing } = await db.from('likes').select('id').eq('announcement_id', id).eq('user_identifier', userId).maybeSingle();
-
-            if (existing) {
-                await db.from('likes').delete().eq('id', existing.id);
-            } else {
-                await db.from('likes').insert({ announcement_id: id, user_identifier: userId });
-            }
-
-            // 3. Silent Refresh to sync counts
-            loadTabContent('announcements');
-        };
 
         // --- FIXED LOGOUT ---
         window.handleLogout = async function () {
@@ -494,11 +508,11 @@
                 { id: 'attendance', icon: 'fas fa-user-check', label: 'Attendance' },
                 { id: 'performance', icon: 'fas fa-chart-line', label: 'Performance' },
                 { id: 'postings', icon: 'fas fa-hospital', label: 'Postings' },
-                { id: 'announcements', icon: 'fas fa-bullhorn', label: 'News Feed' },
                 { id: 'assignments', icon: 'fas fa-tasks', label: 'Assignments' },
                 { id: 'exams', icon: 'fas fa-laptop-code', label: 'Take Exam' },
                 { id: 'letter', icon: 'fas fa-file-alt', label: 'Admission' },
                 { id: 'payments', icon: 'fas fa-wallet', label: 'Payments' },
+                { id: 'graduation', icon: 'fas fa-graduation-cap', label: 'Clearance & Transcripts' },
             ];
 
             const sbClass = isSidebarOpen ? 'translate-x-0' : '-translate-x-full';
@@ -513,6 +527,7 @@
                     <div class="p-4 border-b border-gray-100"><p class="font-bold text-gray-800 truncate">${studentData.firstName}</p><p class="text-xs text-gray-500">${studentData.admNo}</p></div>
                     <nav class="flex-grow p-4 space-y-1 overflow-y-auto custom-scrollbar">
                         ${tabs.map(tab => `<div class="nav-item ${currentTab === tab.id ? 'active' : 'text-gray-600 hover:bg-gray-50'}" onclick="window.switchTab('${tab.id}')"><i class="${tab.icon} w-6 mr-2 text-center"></i><span>${tab.label}</span></div>`).join('')}
+                        <a href="news.html" class="nav-item text-gray-600 hover:bg-gray-50"><i class="fas fa-newspaper w-6 mr-2 text-center"></i><span>College news</span></a>
                     </nav>
                     <div class="p-4 border-t"><button onclick="window.handleLogout()" class="w-full p-3 text-red-500 hover:bg-red-50 rounded-lg transition"><i class="fas fa-sign-out-alt mr-2"></i> Logout</button></div>
                 </div>
@@ -529,6 +544,7 @@
         }
 
         async function loadTabContent(tab) {
+            if (!(await stillOwner())) return;
             const content = document.getElementById('portalContent');
             content.innerHTML = `<div class="text-center py-20"><i class="fas fa-spinner fa-spin text-4xl text-blue-500"></i><p class="mt-4 text-gray-600">Loading...</p></div>`;
 
@@ -634,41 +650,6 @@
                         </div>`;
                     // Populate LGAs if state is already selected
                     if (s.state_of_origin) updateLgas(s.lga);
-                } else if (tab === 'announcements') {
-                    // 1. Fetch Posts with Counts
-                    const { data: posts } = await db
-                        .from('announcements')
-                        .select('*, likes(count), comments(count)')
-                        .or(`course.eq.${studentData.course},visibility.eq.public`)
-                        .order('date', { ascending: false });
-
-                    // 2. Fetch "My Likes" to know which hearts to paint Red
-                    const { data: myLikes } = await db
-                        .from('likes')
-                        .select('announcement_id')
-                        .eq('user_identifier', studentData.admNo);
-
-                    // Create a list of IDs I have liked
-                    const myLikedIds = (myLikes || []).map(like => like.announcement_id);
-
-                    content.innerHTML = `<div class="max-w-3xl mx-auto space-y-4">${posts.map((a, i) => {
-                        const isLiked = myLikedIds.includes(a.id);
-                        const heartClass = isLiked ? "fas fa-heart text-red-500" : "far fa-heart text-gray-500";
-
-                        return `<div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-                            <h3 class="font-bold text-lg text-gray-900">${a.title}</h3>
-                            <p class="text-gray-700 mt-2 whitespace-pre-wrap">${a.content}</p>
-                            <div class="flex gap-4 mt-4 pt-4 border-t text-sm text-gray-500">
-                                <button onclick="window.toggleLike('${a.id}', this)" class="hover:text-red-500 transition flex items-center gap-1">
-                                    <i class="${heartClass}"></i> Like (${a.likes[0]?.count || 0})
-                                </button>
-                                <button onclick="window.toggleComments('comments-${i}', '${a.id}')" class="hover:text-blue-500 transition flex items-center gap-1">
-                                    <i class="far fa-comment"></i> Comment (${a.comments[0]?.count || 0})
-                                </button>
-                            </div>
-                            <div id="comments-${i}" class="hidden mt-4 bg-gray-50 p-4 rounded text-sm"></div>
-                        </div>`;
-                    }).join('')}</div>`;
                 } else if (tab === 'assignments') {
                     const { data } = await db.from('assignments').select('*').eq('course', studentData.course).order('due_date');
                     content.innerHTML = data && data.length ? `<div class="grid md:grid-cols-2 gap-4">${data.map(a => `<div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500"><h3 class="font-bold">${a.title}</h3><p class="text-sm text-gray-600 mt-1">${a.description}</p><p class="text-xs text-red-500 mt-2 font-bold">Due: ${new Date(a.due_date).toDateString()}</p></div>`).join('')}</div>` : `<div class="text-center p-10 text-gray-500">No active assignments.</div>`;
@@ -677,6 +658,10 @@
                     content.innerHTML = data && data.length ? `<div class="grid md:grid-cols-2 gap-4">${data.map(e => `<div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500"><h3 class="font-bold text-lg">${e.title}</h3><p class="text-sm text-gray-500 mb-4">${e.duration} Minutes</p><button onclick="window.startExam('${e.id}', '${e.title}', ${e.duration})" class="bg-green-600 text-white w-full py-2 rounded font-bold hover:bg-green-700">Take Exam</button></div>`).join('')}</div>` : `<div class="text-center p-10 text-gray-500">No active exams.</div>`;
                 } else if (tab === 'coursereg' && window.ArridaTeaching && await window.ArridaTeaching.registration(content, { db, student: studentData, say: showMessage })) {
                     // new registration: courses for the level, carry-overs, adviser approval, course form
+                } else if (tab === 'graduation') {
+                    // Final clearance, transcripts, certificate, board exams and alumni details.
+                    const ok = window.ArridaExit && await window.ArridaExit.graduation(content, { db, student: studentData, say: showMessage });
+                    if (!ok) content.innerHTML = `<div class="text-center p-10 text-gray-500">This page opens once the school's graduation records are set up.</div>`;
                 } else if (tab === 'timetable' || tab === 'attendance' || tab === 'postings') {
                     const ok = window.ArridaTeaching && await window.ArridaTeaching[tab](content, { db, student: studentData, say: showMessage });
                     if (!ok) content.innerHTML = `<div class="text-center p-10 text-gray-500">This page opens once the school's teaching records are set up.</div>`;
@@ -869,27 +854,6 @@
             });
         }
 
-        window.toggleComments = async function (divId, annId) {
-            const div = document.getElementById(divId);
-            if (!div.classList.contains('hidden')) { div.classList.add('hidden'); return; }
-            div.classList.remove('hidden'); div.innerHTML = 'Loading...';
-            const { data } = await db.from('comments').select('*').eq('announcement_id', annId).order('date');
-            div.innerHTML = `<div class="space-y-2 max-h-40 overflow-y-auto mb-3 custom-scrollbar">
-                ${(data || []).map(c => {
-                const isAdmin = c.user_identifier.includes('Admin');
-                return `<div class="chat-bubble ${isAdmin ? 'chat-admin' : 'chat-student'}"><span class="font-bold text-xs block opacity-70 mb-1">${c.user_identifier}</span>${c.comment}</div>`;
-            }).join('')}
-                ${data.length === 0 ? '<p class="text-xs text-gray-400 text-center italic">No comments yet</p>' : ''}
-            </div>
-            <form onsubmit="window.postComment(event, '${annId}', '${divId}')" class="flex gap-2"><input name="c" class="border rounded px-2 py-1 flex-grow text-xs" placeholder="Reply..."><button class="bg-blue-600 text-white px-3 rounded text-xs">Post</button></form>`;
-        }
-
-        window.postComment = async function (e, annId, divId) {
-            e.preventDefault();
-            await db.from('comments').insert({ announcement_id: annId, user_identifier: studentData.firstName, comment: e.target.c.value });
-            window.toggleComments(divId, annId);
-        }
-
         window.initPayment = function (amount, type) {
             // With the fees tables in place, the bill decides the amount and
             // instalments are allowed; the amount passed here is ignored.
@@ -1030,13 +994,6 @@ We congratulate you on your admission and look forward to welcoming you to the c
         window.closeConfirm = function () { document.getElementById('confirmModal').classList.replace('flex', 'hidden'); };
         window.executeConfirm = function () { if (confirmCallback) confirmCallback(); closeConfirm(); };
         window.showConfirm = function (t, m, cb) { document.getElementById('confirmTitle').innerText = t; document.getElementById('confirmMessage').innerText = m; confirmCallback = cb; document.getElementById('confirmModal').classList.replace('hidden', 'flex'); };
-
-        function listenForAnnouncements() {
-            db.channel('public:announcements').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, () => {
-                if (currentTab === 'announcements') loadTabContent('announcements');
-                showMessage("New", "New Announcement posted!");
-            }).subscribe();
-        }
 
         document.addEventListener('DOMContentLoaded', checkAuth);
     </script>

@@ -306,6 +306,11 @@
       // reopening the form asks the server whether this reference was paid.
       localStorage.setItem(PENDING_KEY, JSON.stringify(pending));
 
+      if (!window.PaystackPop) {
+        localStorage.removeItem(PENDING_KEY);
+        busy(false);
+        return say('The payment window couldn\u2019t load. Check your internet connection, turn off any ad blocker for this site, then try again.');
+      }
       var handler = PaystackPop.setup({
         key: cfg.PAYSTACK_PUBLIC_KEY,
         email: email,

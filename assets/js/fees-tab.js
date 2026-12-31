@@ -52,6 +52,10 @@
         err.textContent = 'Enter an amount between ' + naira(lo) + ' and ' + naira(hi) + '.';
         err.classList.remove('hidden'); return;
       }
+      if (!window.PaystackPop) {
+        err.textContent = 'The payment window couldn\u2019t load. Check your internet connection, turn off any ad blocker for this site, then try again.';
+        err.classList.remove('hidden'); return;
+      }
       close();
       var handler = window.PaystackPop.setup({
         key: window.ARRIDA.PAYSTACK_PUBLIC_KEY,

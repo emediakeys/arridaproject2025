@@ -235,7 +235,7 @@
         // --- 1. CONFIGURATION ---
         const SUPABASE_URL = 'https://adhbsmbmeigfcieofrkq.supabase.co';
         const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFkaGJzbWJtZWlnZmNpZW9mcmtxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2ODc1ODcsImV4cCI6MjA4MTI2MzU4N30.wpOMUUJ2PcEJbuHHFbG-gUjVoxttnxA5UxZJttChJ1s';
-        const PAYSTACK_PUBLIC_KEY = 'pk_test_34033a8e8865add5341146621b171d687d606024';
+        const PAYSTACK_PUBLIC_KEY = 'pk_test_707893977704d4aa7c41cee7fa41bfc51b412335';
 
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -864,6 +864,7 @@
             return window.initPaymentOld(amount, type);
         }
         window.initPaymentOld = function (amount, type) {
+            if (!window.PaystackPop) { showMessage("Payment window didn't load", "The payment window couldn't load. Check your internet connection, turn off any ad blocker for this site, then try again.", false); return; }
             const handler = PaystackPop.setup({
                 key: PAYSTACK_PUBLIC_KEY,
                 email: studentData.email,

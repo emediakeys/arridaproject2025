@@ -18,6 +18,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://js.paystack.co/v1/inline.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="assets/js/config.js"></script>
     <script src="assets/js/admission-tab.js"></script>
     <script src="assets/js/receipt.js"></script>
     <script src="assets/js/fees-tab.js"></script>
@@ -233,9 +234,10 @@
 </div>
     <script>
         // --- 1. CONFIGURATION ---
-        const SUPABASE_URL = 'https://adhbsmbmeigfcieofrkq.supabase.co';
-        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFkaGJzbWJtZWlnZmNpZW9mcmtxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2ODc1ODcsImV4cCI6MjA4MTI2MzU4N30.wpOMUUJ2PcEJbuHHFbG-gUjVoxttnxA5UxZJttChJ1s';
-        const PAYSTACK_PUBLIC_KEY = 'pk_test_707893977704d4aa7c41cee7fa41bfc51b412335';
+        // One place for the keys: assets/js/config.js.
+        const SUPABASE_URL = window.ARRIDA.SUPABASE_URL;
+        const SUPABASE_KEY = window.ARRIDA.SUPABASE_ANON_KEY;
+        const PAYSTACK_PUBLIC_KEY = window.ARRIDA.PAYSTACK_PUBLIC_KEY;
 
         const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 

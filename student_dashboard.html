@@ -21,6 +21,7 @@
     <script src="assets/js/admission-tab.js"></script>
     <script src="assets/js/receipt.js"></script>
     <script src="assets/js/fees-tab.js"></script>
+    <script src="assets/js/teaching-tab.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 
     <style>
@@ -489,6 +490,8 @@
             const tabs = [
                 { id: 'profile', icon: 'fas fa-user-circle', label: 'My Profile' },
                 { id: 'coursereg', icon: 'fas fa-book-open', label: 'Course Reg.' },
+                { id: 'timetable', icon: 'fas fa-calendar-alt', label: 'Timetable' },
+                { id: 'attendance', icon: 'fas fa-user-check', label: 'Attendance' },
                 { id: 'performance', icon: 'fas fa-chart-line', label: 'Performance' },
                 { id: 'announcements', icon: 'fas fa-bullhorn', label: 'News Feed' },
                 { id: 'assignments', icon: 'fas fa-tasks', label: 'Assignments' },
@@ -671,6 +674,11 @@
                 } else if (tab === 'exams') {
                     const { data } = await db.from('exams').select('*').eq('course', studentData.course).eq('status', 'Open');
                     content.innerHTML = data && data.length ? `<div class="grid md:grid-cols-2 gap-4">${data.map(e => `<div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-green-500"><h3 class="font-bold text-lg">${e.title}</h3><p class="text-sm text-gray-500 mb-4">${e.duration} Minutes</p><button onclick="window.startExam('${e.id}', '${e.title}', ${e.duration})" class="bg-green-600 text-white w-full py-2 rounded font-bold hover:bg-green-700">Take Exam</button></div>`).join('')}</div>` : `<div class="text-center p-10 text-gray-500">No active exams.</div>`;
+                } else if (tab === 'coursereg' && window.ArridaTeaching && await window.ArridaTeaching.registration(content, { db, student: studentData, say: showMessage })) {
+                    // new registration: courses for the level, carry-overs, adviser approval, course form
+                } else if (tab === 'timetable' || tab === 'attendance') {
+                    const ok = window.ArridaTeaching && await window.ArridaTeaching[tab](content, { db, student: studentData, say: showMessage });
+                    if (!ok) content.innerHTML = `<div class="text-center p-10 text-gray-500">This page opens once the school's teaching records are set up.</div>`;
                 } else if (tab === 'coursereg') {
                     const { data: subjects } = await db.from('subjects').select('*').eq('program', studentData.course);
                     const { data: registered } = await db.from('scores').select('course_code').eq('admission_no', studentData.admNo);

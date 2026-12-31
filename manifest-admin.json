@@ -5,7 +5,7 @@
   "start_url": "./admin_portal.html",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#DC2626",
+  "theme_color": "#0f3a1d",
   "icons": [
     {
       "src": "icon.jpg",

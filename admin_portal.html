@@ -4,24 +4,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Portal - School Management</title>
+    <title>Staff portal | ARRIDA College</title>
 
     <link rel="icon" type="image/png" sizes="32x32" href="icon.jpg">
     <link rel="icon" type="image/png" sizes="16x16" href="icon.jpg">
     <link rel="apple-touch-icon" href="icon.jpg">
     <link rel="manifest" href="manifest-admin.json">
-    <meta name="theme-color" content="#DC2626">
+    <meta name="theme-color" content="#0f3a1d">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="assets/js/portal-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
         :root {
-            --primary-color: #10b981;
+            --primary-color: #1d6434;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            
             background-color: #f3f4f6;
         }
 
@@ -76,13 +78,14 @@
         /* Toggle Switch Styles */
         .toggle-checkbox:checked {
             right: 0;
-            border-color: #10b981;
+            border-color: #1d6434;
         }
 
         .toggle-checkbox:checked+.toggle-label {
-            background-color: #10b981;
+            background-color: #1d6434;
         }
     </style>
+    <link rel="stylesheet" href="assets/css/portal.css">
 </head>
 
 <body>
@@ -138,7 +141,7 @@
                         onclick="document.getElementById('questionModal').classList.add('hidden'); document.getElementById('questionModal').classList.remove('flex');"
                         class="flex-1 py-3 border rounded hover:bg-gray-50">Cancel</button>
                     <button type="submit"
-                        class="flex-1 py-3 bg-emerald-600 text-white rounded hover:bg-emerald-700">Save</button>
+                        class="flex-1 py-3 bg-green-700 text-white rounded hover:bg-green-800">Save</button>
                 </div>
             </form>
         </div>
@@ -410,7 +413,7 @@
             }).join('')}
                 ${data.length === 0 ? '<p class="text-xs text-gray-400 text-center italic">No comments yet</p>' : ''}
             </div>
-            <form onsubmit="adminComment(event, '${annId}', '${divId}')" class="flex gap-2"><input name="comment" class="flex-grow border rounded-full px-3 py-1 text-sm focus:outline-none focus:border-emerald-500" placeholder="Reply..." required><button type="submit" class="bg-emerald-600 text-white rounded-full w-8 h-8 flex items-center justify-center hover:bg-emerald-700"><span data-lucide="send" class="w-4 h-4"></span></button></form>`;
+            <form onsubmit="adminComment(event, '${annId}', '${divId}')" class="flex gap-2"><input name="comment" class="flex-grow border rounded-full px-3 py-1 text-sm focus:outline-none focus:border-emerald-500" placeholder="Reply..." required><button type="submit" class="bg-green-700 text-white rounded-full w-8 h-8 flex items-center justify-center hover:bg-green-800"><span data-lucide="send" class="w-4 h-4"></span></button></form>`;
             lucide.createIcons();
         };
 
@@ -506,7 +509,7 @@
                     <div class="flex items-center gap-2">
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" onchange="toggleWeekActive(this.checked)" class="sr-only peer" ${adminState.weekIsActive ? 'checked' : ''}>
-                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-700"></div>
                             <span class="ml-3 text-sm font-medium text-gray-900">School Open</span>
                         </label>
                     </div>
@@ -598,7 +601,18 @@
 
         // --- COMPONENTS ---
         function AdminLogin() {
-            return `<div class="min-h-screen flex items-center justify-center bg-gray-100 p-4"><div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md"><h2 class="text-2xl font-bold text-center mb-6 text-green-800">Admin Portal</h2><p class="text-1xl font-normal text-center mb-6 text-gray-600">Student Management System</p><form onsubmit="window.handleAdminLogin(event)" class="space-y-4"><input name="username" type="email" placeholder="Admin Email" required class="w-full p-3 border rounded-lg"><input name="password" type="password" placeholder="Password" required class="w-full p-3 border rounded-lg"><button type="submit" class="w-full bg-emerald-600 text-white py-3 rounded-lg font-bold hover:bg-emerald-700">Login</button></form></div></div>`;
+            return `<div class="min-h-screen grid md:grid-cols-2 bg-white">
+                <div class="ar-login-photo hidden md:flex items-end"><img class="bg" src="assets/img/staff-suleiman.webp" alt=""><div class="txt"><div class="rule"></div><h1>Staff portal</h1><p>Admissions, results, attendance and notices for ARRIDA College of Health Science Technology, Suleja.</p></div></div>
+                <div class="flex items-center justify-center p-6 md:p-12"><div class="w-full max-w-sm">
+                    <a href="index.html" class="ar-brand mb-10"><img src="assets/img/logo.webp" alt=""><span><b>ARRIDA College</b><small>Health Science Technology, Suleja</small></span></a>
+                    <h2 class="text-2xl font-semibold text-gray-900 mb-1">Sign in</h2><p class="text-sm text-gray-500 mb-6">For college staff only.</p>
+                    <form onsubmit="window.handleAdminLogin(event)" class="space-y-4">
+                        <label class="block"><span class="block text-sm font-semibold text-gray-700 mb-1">Staff email</span><input name="username" type="email" autocomplete="username" required class="form-input"></label>
+                        <label class="block"><span class="block text-sm font-semibold text-gray-700 mb-1">Password</span><input name="password" type="password" autocomplete="current-password" required class="form-input"></label>
+                        <button type="submit" class="w-full bg-green-800 text-white py-3 rounded-md font-semibold hover:bg-green-900">Sign in</button>
+                    </form>
+                    <p class="mt-8 text-sm text-gray-500"><a href="index.html" class="text-green-700 font-semibold hover:underline">Back to the college website</a></p>
+                </div></div></div>`;
         }
 
         function AdminDashboard() {
@@ -616,11 +630,11 @@
             return `
             <div class="min-h-screen flex bg-gray-50">
                 <div class="fixed inset-0 bg-black/50 z-40 md:hidden ${adminState.isSidebarOpen ? '' : 'hidden'}" onclick="toggleSidebar()"></div>
-                <div id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-gray-900 text-white z-50 transform ${adminState.isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 transition duration-300 flex flex-col">
-                    <div class="p-6 font-bold text-xl border-b border-gray-700 flex justify-between"><span>Admin Panel</span><button onclick="toggleSidebar()" class="md:hidden"><i data-lucide="x"></i></button></div>
-                    <div class="p-4 border-b border-gray-700 bg-gray-800"><p class="text-sm font-bold truncate">${adminState.username}</p><p class="text-xs text-gray-400 truncate">${adminState.assignedCourse}</p></div>
-                    <nav class="flex-grow p-4 space-y-1 overflow-y-auto">${tabs.map(t => `<div onclick="changeTab('${t.id}')" class="flex items-center p-3 rounded cursor-pointer ${adminState.activeTab === t.id ? 'bg-emerald-600 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-white'}"><i data-lucide="${t.icon}" class="w-5 h-5 mr-3"></i>${t.label}</div>`).join('')}</nav>
-                    <div class="p-4 border-t border-gray-700"><button onclick="handleLogout()" class="w-full p-2 text-red-400 hover:bg-gray-800 rounded flex items-center justify-center"><i data-lucide="log-out" class="w-5 h-5 mr-2"></i> Logout</button></div>
+                <div id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-green-900 text-white z-50 transform ${adminState.isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 transition duration-300 flex flex-col">
+                    <div class="p-5 border-b border-green-800 flex justify-between items-center"><a href="index.html" class="ar-brand on-dark"><img src="assets/img/logo.webp" alt=""><span><b>ARRIDA</b><small>Staff portal</small></span></a><button onclick="toggleSidebar()" class="md:hidden"><i data-lucide="x"></i></button></div>
+                    <div class="p-4 border-b border-green-800 bg-green-950"><p class="text-sm font-semibold truncate">${adminState.username}</p><p class="text-xs text-green-200 truncate">${adminState.assignedCourse}</p></div>
+                    <nav class="flex-grow p-4 space-y-1 overflow-y-auto">${tabs.map(t => `<div onclick="changeTab('${t.id}')" class="flex items-center p-3 rounded cursor-pointer ${adminState.activeTab === t.id ? 'bg-green-800 text-white shadow-[inset_3px_0_0_#c39a22]' : 'text-green-100 hover:bg-green-800 hover:text-white'}"><i data-lucide="${t.icon}" class="w-5 h-5 mr-3"></i>${t.label}</div>`).join('')}</nav>
+                    <div class="p-4 border-t border-green-800"><button onclick="handleLogout()" class="w-full p-2 text-red-200 hover:bg-green-800 rounded flex items-center justify-center"><i data-lucide="log-out" class="w-5 h-5 mr-2"></i> Logout</button></div>
                 </div>
                 <main class="flex-grow md:ml-64 h-screen overflow-y-auto flex flex-col">
                     <header class="bg-white border-b p-4 flex items-center md:hidden"><button onclick="toggleSidebar()" class="mr-4"><i data-lucide="menu"></i></button><h1 class="font-bold text-lg">${tabs.find(t => t.id === adminState.activeTab).label}</h1></header>
@@ -638,9 +652,9 @@
                 </div>
                 <div class="bg-blue-50 border border-blue-200 rounded-xl p-6"><h3 class="font-bold text-blue-800 text-lg mb-2">Welcome Back!</h3><p class="text-blue-600">Managing <strong>${adminState.assignedCourse}</strong>.</p></div>`;
             if (adminState.activeTab === 'students') return `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><div class="p-4 bg-gray-50 border-b font-bold">Student Directory</div><div id="studentTable" class="overflow-x-auto">Loading...</div></div>`;
-            if (adminState.activeTab === 'subjects') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">Add Course</h3><form onsubmit="window.handleAddSubject(event)" class="space-y-4"><input name="code" placeholder="Code" class="w-full p-2 border rounded" required><input name="title" placeholder="Title" class="w-full p-2 border rounded" required><input name="unit" type="number" placeholder="Unit" class="w-full p-2 border rounded" required><button class="w-full bg-emerald-600 text-white py-2 rounded font-bold">Add</button></form></div><div class="md:col-span-2 bg-white rounded-xl shadow-sm border p-4"><h3 class="font-bold mb-4">Course List</h3><div id="subjectList">Loading...</div></div></div>`;
+            if (adminState.activeTab === 'subjects') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">Add Course</h3><form onsubmit="window.handleAddSubject(event)" class="space-y-4"><input name="code" placeholder="Code" class="w-full p-2 border rounded" required><input name="title" placeholder="Title" class="w-full p-2 border rounded" required><input name="unit" type="number" placeholder="Unit" class="w-full p-2 border rounded" required><button class="w-full bg-green-700 text-white py-2 rounded font-bold">Add</button></form></div><div class="md:col-span-2 bg-white rounded-xl shadow-sm border p-4"><h3 class="font-bold mb-4">Course List</h3><div id="subjectList">Loading...</div></div></div>`;
             if (adminState.activeTab === 'exams') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">Create CBT Exam</h3><form onsubmit="window.handleCreateExam(event)" class="space-y-4"><input name="title" placeholder="Exam Title" class="w-full p-2 border rounded" required><input name="duration" type="number" placeholder="Duration (Minutes)" class="w-full p-2 border rounded" required><button class="w-full bg-blue-600 text-white py-2 rounded font-bold">Create Exam</button></form></div><div class="md:col-span-2"><h3 class="font-bold mb-4">Manage Exams</h3><div id="examList">Loading...</div></div></div>`;
-            if (adminState.activeTab === 'announcements') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">Post News</h3><form onsubmit="window.handleAddPost(event, 'news')" class="space-y-4"><input name="title" placeholder="Title" class="w-full p-2 border rounded" required><textarea name="content" rows="4" placeholder="Message..." class="w-full p-2 border rounded" required></textarea><select name="visibility" class="w-full p-2 border rounded"><option value="public">Public (Homepage)</option><option value="private">Portal Only</option></select><button class="w-full bg-emerald-600 text-white py-2 rounded font-bold">Post</button></form></div><div class="md:col-span-2"><h3 class="font-bold mb-4">Recent Posts</h3><div id="newsList">Loading...</div></div></div>`;
+            if (adminState.activeTab === 'announcements') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">Post News</h3><form onsubmit="window.handleAddPost(event, 'news')" class="space-y-4"><input name="title" placeholder="Title" class="w-full p-2 border rounded" required><textarea name="content" rows="4" placeholder="Message..." class="w-full p-2 border rounded" required></textarea><select name="visibility" class="w-full p-2 border rounded"><option value="public">Public (Homepage)</option><option value="private">Portal Only</option></select><button class="w-full bg-green-700 text-white py-2 rounded font-bold">Post</button></form></div><div class="md:col-span-2"><h3 class="font-bold mb-4">Recent Posts</h3><div id="newsList">Loading...</div></div></div>`;
             if (adminState.activeTab === 'assignments') return `<div class="grid md:grid-cols-3 gap-6"><div class="bg-white p-6 rounded-xl shadow-sm border h-fit"><h3 class="font-bold mb-4">New Assignment</h3><form onsubmit="window.handleAddPost(event, 'assignment')" class="space-y-4"><input name="title" placeholder="Title" class="w-full p-2 border rounded" required><textarea name="description" rows="4" placeholder="Instructions..." class="w-full p-2 border rounded" required></textarea><label class="block text-xs font-bold">Due Date</label><input type="date" name="dueDate" class="w-full p-2 border rounded" required><button class="w-full bg-blue-600 text-white py-2 rounded font-bold">Assign</button></form></div><div class="md:col-span-2 bg-white rounded-xl shadow-sm border p-4"><h3 class="font-bold mb-4">Active Assignments</h3><div id="assignmentList">Loading...</div></div></div>`;
             if (adminState.activeTab === 'attendance') return `<div id="attendanceContainer" class="max-w-6xl mx-auto"></div>`;
             if (adminState.activeTab === 'messages') return `<div class="bg-white rounded-xl shadow-sm border overflow-hidden"><div class="p-4 bg-gray-50 border-b font-bold">Messages from the website contact form</div><div id="messageList" class="divide-y">Loading...</div></div>`;

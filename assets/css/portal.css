@@ -1,0 +1,36 @@
+/* ARRIDA portal layer: loaded last in <head> on portal, exam and result pages. */
+:root { --ink:#1f1e1a; --muted:#5f5b50; --line:#e2ded3; --paper:#f7f5ef; --green-900:#0f3a1d; --green-800:#154d27; --green-700:#1d6434; --gold:#c39a22; --purple:#4a2c7a; }
+html { -webkit-text-size-adjust:100%; }
+body { font-family:"Public Sans", system-ui, sans-serif !important; color:var(--ink); background-color:var(--paper) !important; }
+h1, h2, .font-serif { font-family:"Source Serif 4", Georgia, serif; letter-spacing:-0.01em; }
+h1.font-black, h2.font-black, h1.font-extrabold, h2.font-extrabold { font-weight:600; }
+.card { border-radius:8px !important; box-shadow:none !important; border:1px solid var(--line); }
+.form-input { width:100%; padding:.7rem .8rem; border:1px solid var(--line); font-size:1rem; border-radius:6px !important; border-color:var(--line) !important; background:#fff !important; }
+.form-input:focus { border-color:var(--green-700) !important; box-shadow:0 0 0 3px rgba(29,100,52,.18) !important; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+.nav-item { border-radius:6px !important; box-shadow:none !important; }
+.nav-item:hover { background:#eef5ef !important; color:var(--green-800) !important; }
+.nav-item.active { background:var(--green-800) !important; color:#fff !important; box-shadow:inset 3px 0 0 var(--gold) !important; }
+.backdrop-blur-md, .backdrop-blur-sm, .backdrop-blur { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+.chat-admin { background:#eef5ef !important; color:var(--green-900) !important; border-left-color:var(--green-700) !important; }
+
+/* Brand mark used in portal headers */
+.ar-brand { display:flex; align-items:center; gap:.6rem; text-decoration:none; color:inherit; }
+.ar-brand img { width:36px; height:36px; border-radius:50%; background:#fff; object-fit:contain; }
+.ar-brand b { display:block; font-family:"Source Serif 4", Georgia, serif; font-weight:600; font-size:1rem; line-height:1.1; color:var(--green-900); }
+.ar-brand small { display:block; font-size:.72rem; color:var(--muted); letter-spacing:.02em; }
+.ar-brand.on-dark b { color:#fff; } .ar-brand.on-dark small { color:#d7e8da; }
+
+/* Login split panel */
+.ar-login-photo { position:relative; background:var(--green-900); color:#fff; overflow:hidden; }
+.ar-login-photo img.bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.55; }
+.ar-login-photo .txt { position:relative; z-index:1; padding:2.5rem; max-width:30rem; }
+.ar-login-photo .txt h1 { font-size:2rem; line-height:1.15; margin:1.25rem 0 .75rem; font-weight:600; }
+.ar-login-photo .txt p { color:#e7efe8; line-height:1.6; }
+.ar-login-photo .rule { width:48px; height:3px; background:var(--gold); }
+
+/* Exam and result pages: a plain top line with the college name */
+.ar-pagehead { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.75rem 1rem; margin:0 auto 1rem; max-width:64rem; width:100%; border-bottom:1px solid var(--line); }
+.ar-pagehead a.home { font-size:.85rem; color:var(--green-700); text-decoration:none; font-weight:600; }
+.ar-pagehead a.home:hover { text-decoration:underline; }
+@media print { .ar-pagehead { display:none !important; } }

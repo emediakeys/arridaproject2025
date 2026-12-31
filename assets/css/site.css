@@ -351,3 +351,9 @@ fieldset.part { border: 0; margin: 0; padding: 0; min-width: 0; }
 .apply-nav #next, .apply-nav #pay { margin-left: auto; }
 .done-panel { max-width: 760px; }
 .done-panel h2 span { color: var(--purple); white-space: nowrap; }
+
+/* Plain list of links (404 page) */
+.link-list { list-style:none; margin:0; padding:0; border-top:2px solid var(--green-900); max-width:36rem; }
+.link-list li { border-bottom:1px solid var(--line); }
+.link-list a { display:block; padding:16px 0; font-weight:600; color:var(--green-800); text-decoration:none; }
+.link-list a:hover { color:var(--green-700); text-decoration:underline; }

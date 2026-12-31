@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="theme-color" content="#0f3a1d">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CBT Portal - Paper I</title>
     <link rel="icon" type="image/png" sizes="32x32" href="icon.jpg">
@@ -9,10 +10,11 @@
   <link rel="apple-touch-icon" href="icon.jpg">
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="assets/js/portal-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        body {  background-color: #f3f4f6; }
         .hidden-view { display: none !important; }
         
         /* Custom Scrollbar for the Question Grid */
@@ -21,6 +23,7 @@
         .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
         .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
     </style>
+    <link rel="stylesheet" href="assets/css/portal.css">
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 transition-all duration-500" id="bodyElement">
 

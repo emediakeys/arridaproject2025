@@ -5,7 +5,7 @@
   "start_url": "./student_dashboard.html",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#2563EB",
+  "theme_color": "#0f3a1d",
   "icons": [
     {
       "src": "icon.jpg",

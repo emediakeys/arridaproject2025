@@ -3,7 +3,7 @@
 // when offline. The old version served saved pages first, which could keep
 // showing an old page after an update, and it tried to save files that do
 // not exist.
-const CACHE_NAME = 'arrida-v2';
+const CACHE_NAME = 'arrida-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 

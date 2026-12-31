@@ -250,7 +250,7 @@ drop trigger if exists guard on public.promotion_entries;
 create trigger guard before insert or update or delete on public.promotion_entries for each row execute function public.promotion_guard();
 
 create or replace function public.level_history_guard()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin raise exception 'Level history is never changed or deleted.'; end $$;
 drop trigger if exists guard on public.level_history;
 create trigger guard before update or delete on public.level_history for each row execute function public.level_history_guard();

@@ -371,3 +371,12 @@ fieldset.part { border: 0; margin: 0; padding: 0; min-width: 0; }
 .fee-table td { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .fee-table td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
 .muted { color: var(--ink-2); font-weight: 400; }
+
+/* Letter and ID card check */
+.wrap.narrow { max-width: 640px; }
+.verify-card { margin-top: 24px; padding: 20px 22px; border: 1px solid var(--line, #d9ded9); border-left: 4px solid var(--green-700); background: var(--white); }
+.verify-card.bad { border-left-color: var(--danger); }
+.verify-card h2 { margin: 0 0 10px; font-size: 1.25rem; }
+.verify-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
+.verify-card dt { color: var(--ink-3); }
+.verify-card dd { margin: 0; font-weight: 600; }

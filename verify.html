@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check an admission letter or ID card | ARRIDA College of Health Science Technology</title>
+<meta name="description" content="Check that an ARRIDA admission letter or student ID card is genuine.">
+<meta name="theme-color" content="#0f3a1d">
+<meta property="og:title" content="Check an admission letter or ID card | ARRIDA College of Health Science Technology">
+<meta property="og:description" content="Check that an ARRIDA admission letter or student ID card is genuine.">
+<meta property="og:image" content="assets/img/grads-2.webp">
+<link rel="icon" href="icon.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="topbar">
+  <div class="wrap">
+    <ul>
+      <li><a href="tel:+2348038578902">0803 857 8902</a></li>
+      <li class="hide-sm"><a href="tel:+2348028267789">0802 826 7789</a></li>
+      <li class="hide-sm"><a href="mailto:arridainfo@gmail.com">arridainfo@gmail.com</a></li>
+    </ul>
+    <ul>
+      <li><a href="student_dashboard.html">Student portal</a></li>
+      <li><a href="check_result.html">Exam results</a></li>
+      <li class="hide-sm"><a href="admin_portal.html">Staff login</a></li>
+    </ul>
+  </div>
+</div>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <img src="assets/img/logo.webp" alt="" width="46" height="46">
+      <span><strong>ARRIDA College of Health<br>Science Technology</strong><span>Suleja, Niger State</span></span>
+    </a>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav id="site-nav" class="nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="programmes.html">Programmes</a>
+      <a href="admissions.html">Admissions</a>
+      <a href="news.html">News</a>
+      <a href="contact.html">Contact</a>
+      <a class="btn" href="form.html">Apply</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+
+<section class="page-head">
+  <div class="wrap">
+    <h1>Check a letter or ID card</h1>
+    <p class="lede">Every ARRIDA admission letter and student ID card has a QR code and a check code. Scan the QR code, or type the code printed under it.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="wrap narrow">
+    <form id="verify-form" class="field" novalidate>
+      <label for="code">Check code</label>
+      <input id="code" name="code" autocomplete="off" maxlength="12" style="text-transform:uppercase; max-width: 280px">
+      <span class="hint">Ten letters and numbers, for example 5E88B545AD</span>
+      <p style="margin-top:14px"><button class="btn" type="submit">Check</button></p>
+    </form>
+    <div id="verify-result" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>ARRIDA College</h4>
+        <p>ARRIDA College of Health Science Technology<br>Bakin Iku, Kaduna Road, Suleja, Niger State</p>
+        <p>Office hours: Monday to Friday, 7:00 AM to 6:00 PM</p>
+      </div>
+      <div>
+        <h4>Study</h4>
+        <ul>
+          <li><a href="programmes.html">Programmes</a></li>
+          <li><a href="admissions.html">How to apply</a></li>
+          <li><a href="form.html">Application form</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Students</h4>
+        <ul>
+          <li><a href="student_dashboard.html">Student portal</a></li>
+          <li><a href="check_result.html">Check exam result</a></li>
+          <li><a href="prenational.html">Pre-National exam</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="tel:+2348038578902">0803 857 8902</a></li>
+          <li><a href="tel:+2348028267789">0802 826 7789</a></li>
+          <li><a href="mailto:arridainfo@gmail.com">arridainfo@gmail.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-base">
+      <span>&copy; <span data-year>2026</span> ARRIDA College of Health Science Technology, Suleja</span>
+      <span>Website by <a href="https://skynex.com.ng" rel="noopener">Skynex Solutions Limited</a></span>
+    </div>
+  </div>
+</footer>
+<script src="assets/js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="assets/js/verify.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>

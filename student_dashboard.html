@@ -18,6 +18,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://js.paystack.co/v1/inline.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="assets/js/admission-tab.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 
     <style>
@@ -490,7 +491,7 @@
                 { id: 'announcements', icon: 'fas fa-bullhorn', label: 'News Feed' },
                 { id: 'assignments', icon: 'fas fa-tasks', label: 'Assignments' },
                 { id: 'exams', icon: 'fas fa-laptop-code', label: 'Take Exam' },
-                { id: 'letter', icon: 'fas fa-file-alt', label: 'Admission Letter' },
+                { id: 'letter', icon: 'fas fa-file-alt', label: 'Admission' },
                 { id: 'payments', icon: 'fas fa-wallet', label: 'Payments' },
             ];
 
@@ -689,7 +690,11 @@
                         content.innerHTML = `<div class="max-w-4xl mx-auto"><div class="bg-blue-600 text-white p-6 rounded-xl mb-6"><h3 class="text-lg opacity-80">CGPA</h3><h1 class="text-5xl font-bold">${cgpa}</h1></div><div class="card overflow-hidden"><table class="w-full text-left"><thead class="bg-gray-50"><tr><th class="p-3">Course</th><th class="p-3">Score</th><th class="p-3">Grade</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
                     } else content.innerHTML = `<div class="text-center p-10 text-gray-500">No results yet.</div>`;
                 } else if (tab === 'payments' || tab === 'letter') {
-                    if (tab === 'letter') {
+                    // The admissions page (status, results, letter with QR check, documents,
+                    // ID card). Falls back to the older letter page until those tables exist.
+                    if (tab === 'letter' && window.ArridaAdmission && await window.ArridaAdmission.render(content, { db, student: studentData, pay: window.initPayment, say: showMessage })) {
+                        // shown
+                    } else if (tab === 'letter') {
                         content.innerHTML = `<div class="max-w-4xl mx-auto">
                            <div class="bg-white p-8 rounded-xl shadow-lg border border-blue-100 text-center">
                                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600"><i class="fas fa-file-contract text-3xl"></i></div>

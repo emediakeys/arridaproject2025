@@ -1,5 +1,5 @@
 // Student portal: course registration (with the printable course form),
-// timetable, attendance and published results. Each render returns false when the teaching
+// timetable, attendance, published results with level history, and postings with logbook upload. Each render returns false when the teaching
 // tables aren't on the database yet, so the portal can show its older page.
 (function () {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -213,6 +213,10 @@
         '<div class="card p-5"><p class="text-xs uppercase text-gray-500">Last semester GPA</p><p class="font-serif text-4xl text-gray-900">' + esc(n2(last.gpa)) + '</p><p class="text-xs text-gray-500">' + esc(last.semester) + '</p></div>' +
         '<div class="card p-5"><p class="text-xs uppercase text-gray-500">Standing</p><p class="mt-2 text-lg font-semibold ' + st[1] + '">' + esc(st[0]) + '</p></div></div>';
     }
+    var lh = {}; try { lh = await ctx.db.rpc('my_level_history'); } catch (e) { lh = {}; }
+    var moves = (Array.isArray(lh.data) ? lh.data : []).filter(function (h) { return h.decision !== 'entry'; });
+    if (moves.length) html += '<div class="card mb-5 p-5"><h3 class="mb-2 font-serif text-lg text-gray-900">Level history</h3><ul class="space-y-1 text-sm text-gray-700">' + moves.map(function (h) {
+      return '<li>' + esc(h.session || day(h.at)) + ': ' + esc(MOVE[h.decision] || h.decision) + (h.to_level !== h.from_level ? ', ' + esc(h.from_level) + '00 to ' + esc(h.to_level) + '00 level' : ', stays at ' + esc(h.from_level) + '00 level') + '</li>'; }).join('') + '</ul></div>';
     if (o.carry_overs && o.carry_overs.length) html += '<div class="mb-5 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Carry-overs to register again: ' + o.carry_overs.map(function (c) { return esc(c.code) + ' ' + esc(c.title); }).join(', ') + '.</div>';
     sems.slice().reverse().forEach(function (x) {
       html += '<div class="card mb-5 overflow-x-auto p-5"><div class="mb-2 flex flex-wrap justify-between gap-2"><h3 class="font-serif text-lg text-gray-900">' + esc(x.semester) + '</h3><p class="text-sm text-gray-600">GPA ' + esc(n2(x.gpa)) + ', CGPA ' + esc(n2(x.cgpa)) + ', ' + esc(x.units_passed) + ' of ' + esc(x.units_taken) + ' units passed</p></div>' + table(x.courses, true) + '</div>';
@@ -222,6 +226,43 @@
     else html += '<button id="stmt" class="rounded bg-green-800 px-4 py-2 text-sm font-semibold text-white hover:bg-green-900">Download statement of results</button>';
     content.innerHTML = html + '</div>';
     var b = content.querySelector('#stmt'); if (b) b.onclick = function () { statement(o); };
+    return true;
+  }
+
+  var MOVE = { promote: 'Moved up', promote_probation: 'Moved up on probation', repeat: 'Repeating the level', withdraw: 'Advised to withdraw', completed: 'Completed the programme' };
+
+  // ------------------------------------------------------------- postings
+  var PST = { planned: 'Coming up', active: 'On posting', completed: 'Completed' };
+  var LOG = { pending: ['Logbook sent, waiting for review', 'text-amber-800'], approved: ['Logbook approved', 'text-green-800'], rejected: ['Logbook sent back', 'text-red-700'] };
+  async function postings(content, ctx) {
+    var r = await ctx.db.rpc('my_postings');
+    if (r.error && missing(r.error)) return false;
+    if (r.error) { content.innerHTML = '<div class="card p-6 text-gray-700">' + esc(r.error.message) + '</div>'; return true; }
+    var rows = r.data || [];
+    content.innerHTML = '<div class="mx-auto max-w-4xl">' + (rows.length ? rows.map(function (x) {
+      var lg = LOG[x.logbook_status];
+      return '<div class="card mb-5 p-5"><div class="mb-2 flex flex-wrap items-start justify-between gap-2"><div><h3 class="font-serif text-lg text-gray-900">' + esc(x.facility) + '</h3>' +
+        '<p class="text-sm text-gray-600">' + (x.kind === 'community' ? 'Community posting' : 'Clinical posting') + (x.course ? ', ' + esc(x.course) : '') + (x.lga ? '. ' + esc(x.lga) : '') + (x.address ? ', ' + esc(x.address) : '') + '</p></div>' +
+        '<span class="rounded border border-gray-200 px-2 py-0.5 text-xs">' + esc(PST[x.status] || x.status) + '</span></div>' +
+        '<p class="text-sm text-gray-800">' + esc(day(x.starts_on)) + ' to ' + esc(day(x.ends_on)) + (x.supervisor_name ? '. Supervisor: ' + esc(x.supervisor_name) + (x.supervisor_phone ? ', ' + esc(x.supervisor_phone) : '') : '') + '</p>' +
+        (lg ? '<p class="mt-2 text-sm ' + lg[1] + '">' + esc(lg[0]) + (x.logbook_note ? ': ' + esc(x.logbook_note) : '') + '</p>' : '') +
+        (x.score_published != null ? '<p class="mt-2 text-sm">Score on your published result: <b>' + esc(n0(x.score_published)) + '</b></p>' : '') +
+        (x.logbook_status !== 'approved' ? '<form class="mt-3 flex flex-wrap items-center gap-3" data-post="' + esc(x.id) + '"><input type="file" name="f" accept=".pdf,image/*" required class="text-sm">' +
+          '<button class="rounded bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50">' + (x.has_logbook ? 'Upload again' : 'Upload logbook') + '</button><span class="text-xs text-gray-500">A PDF or photo of the signed logbook, up to 10 MB.</span></form>' : '') + '</div>';
+    }).join('') : '<div class="card p-6 text-gray-600">Your clinical and community postings show here once the postings coordinator places you.</div>') + '</div>';
+    content.querySelectorAll('form[data-post]').forEach(function (f) { f.onsubmit = async function (e) {
+      e.preventDefault(); var file = f.elements.f.files[0]; if (!file) return;
+      if (file.size > 10 * 1024 * 1024) return ctx.say('Too large', 'The logbook file must be 10 MB or less.', false);
+      var u = await ctx.db.auth.getUser(); var uid = u.data && u.data.user && u.data.user.id; if (!uid) return ctx.say('Signed out', 'Sign in again, then upload.', false);
+      var ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
+      var path = 'applications/' + uid + '/logbook/' + f.getAttribute('data-post') + '-' + Date.now() + '.' + ext;
+      var b = f.querySelector('button'); b.disabled = true;
+      var up = await ctx.db.storage.from('documents').upload(path, file, { upsert: false, contentType: file.type || undefined });
+      if (up.error) { b.disabled = false; return ctx.say('Upload failed', up.error.message, false); }
+      var x = await ctx.db.rpc('submit_logbook', { p_posting: f.getAttribute('data-post'), p_path: path });
+      b.disabled = false;
+      if (x.error) return ctx.say('Not sent', x.error.message, false);
+      ctx.say('Logbook sent', 'The postings coordinator will review it.'); postings(content, ctx); }; });
     return true;
   }
 
@@ -266,6 +307,6 @@
     doc.save('statement-of-results-' + String(s.matric_no || s.admission_no || 'student').replace(/[^A-Za-z0-9]+/g, '-') + '.pdf');
   }
 
-  window.ArridaTeaching = { registration: registration, timetable: timetable, attendance: attendance, results: results };
+  window.ArridaTeaching = { registration: registration, timetable: timetable, attendance: attendance, results: results, postings: postings };
   window.ArridaCourseForm = { pdf: pdf };
 })();

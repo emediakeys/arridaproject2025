@@ -3,6 +3,8 @@
 // department set the lecture and exam timetables, with clash warnings.
 // Lecturers fill result sheets, which go to the HOD, the exams officer, the
 // academic board and the registrar, who publishes them.
+// At the end of the session the registrar confirms promotion lists, and the
+// postings coordinator places students at hospitals and community sites.
 // Every action is checked again by the database, so a button here never
 // grants more than the person's role.
 (function () {
@@ -259,12 +261,12 @@
       '<div class="rounded border border-gray-200 bg-white p-5"><div class="mb-3 flex flex-wrap items-start justify-between gap-3"><div><h3 class="font-serif text-xl"><span class="font-mono">' + esc(s.code) + '</span> ' + esc(s.title) + '</h3>' +
       '<p class="text-sm text-gray-600">' + esc(s.programme) + ', ' + esc(s.semester) + ', ' + esc(s.units) + ' units. CA out of ' + esc(num(s.ca_max)) + ', exam out of ' + esc(num(s.exam_max)) + '.</p></div>' + badge(s.status) + '</div>' +
       (s.status === 'draft' && s.return_note ? '<p class="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">Returned: ' + esc(s.return_note) + '</p>' : '') +
-      (edit ? '<div class="mb-3 flex flex-wrap gap-2"><button id="cbt" class="' + btn2 + '">Fill the exam column from CBT</button><span class="self-center text-xs text-gray-500">Scores you typed yourself are kept.</span></div>' : '') +
+      (edit ? '<div class="mb-3 flex flex-wrap gap-2"><button id="cbt" class="' + btn2 + '">Fill the exam column from CBT</button><button id="post" class="' + btn2 + '">Fill from postings</button><span class="self-center text-xs text-gray-500">Scores you typed yourself are kept.</span></div>' : '') +
       '<div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-xs uppercase text-gray-500"><tr><th class="p-2">Student</th><th class="p-2 text-right">CA</th><th class="p-2 text-right">Exam</th><th class="p-2 text-right">Total</th><th class="p-2">Grade</th><th class="p-2">Note</th><th class="p-2"></th></tr></thead><tbody>' +
       s.entries.map(function (e) {
         return '<tr class="border-t border-gray-100" data-adm="' + esc(e.admission_no) + '"><td class="p-2"><b>' + esc(e.name) + '</b><br><span class="text-xs text-gray-500">' + esc(e.matric_no || e.admission_no) + '</span></td>' +
           (edit ? '<td class="p-2 text-right"><input name="ca" type="number" step="0.5" min="0" max="' + esc(s.ca_max) + '" value="' + esc(num(e.ca)) + '" class="' + cell + '" aria-label="CA for ' + esc(e.name) + '"></td>' +
-            '<td class="p-2 text-right"><input name="exam" type="number" step="0.5" min="0" max="' + esc(s.exam_max) + '" value="' + esc(num(e.exam)) + '" class="' + cell + '" aria-label="Exam for ' + esc(e.name) + '">' + (e.source === 'cbt' ? '<br><span class="text-xs text-gray-500">from CBT</span>' : '') + '</td>'
+            '<td class="p-2 text-right"><input name="exam" type="number" step="0.5" min="0" max="' + esc(s.exam_max) + '" value="' + esc(num(e.exam)) + '" class="' + cell + '" aria-label="Exam for ' + esc(e.name) + '">' + (e.source === 'cbt' ? '<br><span class="text-xs text-gray-500">from CBT</span>' : e.source === 'posting' ? '<br><span class="text-xs text-gray-500">from posting</span>' : '') + '</td>'
           : '<td class="p-2 text-right">' + esc(num(e.ca)) + '</td><td class="p-2 text-right">' + esc(num(e.exam)) + (e.source === 'cbt' ? '<br><span class="text-xs text-gray-500">CBT</span>' : '') + '</td>') +
           '<td class="p-2 text-right font-semibold">' + esc(num(e.total)) + '</td><td class="p-2">' + esc(e.grade || '') + '</td><td class="p-2">' +
           (edit ? '<select name="status" class="rounded border border-gray-300 px-2 py-1 text-sm"><option value="normal">Sat the exam</option><option value="absent"' + (e.status === 'absent' ? ' selected' : '') + '>Absent</option><option value="withheld"' + (e.status === 'withheld' ? ' selected' : '') + '>Withheld</option></select>'
@@ -292,6 +294,10 @@
       if (!(await save(true))) return;
       var x = await rpc('fill_exam_from_cbt', { p_sheet: s.id }); if (!x) return;
       flash(x.data.filled + ' exam score(s) filled from CBT.' + (x.data.missing ? ' ' + x.data.missing + ' student(s) have no CBT result.' : '')); renderSheet(); };
+    b = panel.querySelector('#post'); if (b) b.onclick = async function () {
+      if (!(await save(true))) return;
+      var x = await rpc('fill_from_postings', { p_sheet: s.id }); if (!x) return;
+      flash(x.data.filled + ' score(s) filled from the supervisors\u2019 scores.' + (x.data.waiting ? ' ' + x.data.waiting + ' student(s) are still waiting for a score or an approved logbook.' : '')); renderSheet(); };
     b = panel.querySelector('#next'); if (b) b.onclick = async function () {
       if (edit && !(await save(true))) return;
       var note = panel.querySelector('#note') ? panel.querySelector('#note').value.trim() : null;
@@ -342,13 +348,145 @@
       var x = await rpc('review_result_amendment', { p_amendment: b.getAttribute('data-no'), p_approve: false, p_note: note }); if (x) { flash('Rejected.'); renderAmendments(); } }; });
   }
 
+  // ------------------------------------------------------------- promotion
+  var REC = { promote: 'Move up', promote_probation: 'Move up on probation', repeat: 'Repeat the level', withdraw: 'Advise to withdraw',
+    completed: 'Completed the programme', no_results: 'No results this session' };
+  async function renderPromotion() {
+    var panel = document.getElementById('panel');
+    if (state.list) return renderPromotionList();
+    var r = await rpc('promotion_overview', {});
+    var rows = r ? r.data : [];
+    var manage = state.roles.registrar || state.roles.exams_officer || state.roles.admin;
+    panel.innerHTML = '<p class="mb-4 max-w-3xl text-sm text-gray-600">At the end of the session, draw up a list for each programme and level. Each student gets a recommendation from their results and the college rules. The exams officer or registrar can change a decision with a note, and the registrar confirms the list once the academic board has approved it. Levels move up only then.</p>' +
+      (rows.length ? '<div class="overflow-x-auto rounded border border-gray-200 bg-white"><table class="w-full text-left text-sm"><thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="p-3">Programme</th><th class="p-3">Level</th><th class="p-3">Students</th><th class="p-3">List</th><th class="p-3"></th></tr></thead><tbody>' +
+        rows.map(function (x) {
+          var st = !x.list_id ? '<span class="text-gray-500">Not drawn up</span>' : x.status === 'confirmed' ? '<span class="text-green-800">Confirmed ' + esc(when(x.confirmed_at)) + '</span>'
+            : '<span class="text-amber-800">Draft, ' + esc(x.decided) + ' of ' + esc(x.students) + ' decided</span>';
+          var final = x.duration_years && x.level >= x.duration_years ? ' <span class="text-xs text-gray-500">(final year)</span>' : '';
+          return '<tr class="border-t border-gray-100"><td class="p-3">' + esc(x.programme) + '</td><td class="p-3">' + esc(x.level) + '00' + final + '</td><td class="p-3">' + esc(x.students) + '</td><td class="p-3">' + st + '</td><td class="p-3">' +
+            (x.list_id ? '<button class="' + btn2 + '" data-list="' + esc(x.list_id) + '">Open</button> ' : '') +
+            (manage && x.status !== 'confirmed' ? '<button class="' + btn2 + '" data-draft="' + esc(x.programme_id) + '" data-level="' + esc(x.level) + '">' + (x.list_id ? 'Refresh' : 'Draw up') + '</button>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="text-gray-600">No matriculated students with a level yet.</p>');
+    panel.querySelectorAll('[data-list]').forEach(function (b) { b.onclick = function () { state.list = b.getAttribute('data-list'); renderPromotion(); }; });
+    panel.querySelectorAll('[data-draft]').forEach(function (b) { b.onclick = async function () {
+      var x = await rpc('draft_promotion_list', { p_programme: b.getAttribute('data-draft'), p_level: Number(b.getAttribute('data-level')) });
+      if (x) { state.list = x.data; flash('List drawn up from the published results. Decisions someone changed are kept.'); renderPromotion(); } }; });
+  }
+
+  async function renderPromotionList() {
+    var panel = document.getElementById('panel');
+    var r = await rpc('promotion_list', { p_list: state.list });
+    if (!r) { state.list = null; return; }
+    var l = r.data, edit = l.can_edit;
+    var choices = l.final_year ? ['completed', 'repeat', 'withdraw'] : ['promote', 'promote_probation', 'repeat', 'withdraw'];
+    var undecided = l.entries.filter(function (e) { return !e.decision; }).length;
+    panel.innerHTML = '<button id="back" class="' + btn2 + ' mb-4">Back to the lists</button>' +
+      '<div class="rounded border border-gray-200 bg-white p-5"><div class="mb-3 flex flex-wrap items-start justify-between gap-3"><div><h3 class="font-serif text-xl">' + esc(l.programme) + ', ' + esc(l.level) + '00 level</h3>' +
+      '<p class="text-sm text-gray-600">' + esc(l.session) + ' session' + (l.final_year ? ', final year' : '') + '. ' + esc(l.entries.length) + ' students.</p></div>' +
+      (l.status === 'confirmed' ? '<span class="rounded border border-green-200 bg-green-50 px-2 py-0.5 text-xs text-green-900">Confirmed and locked</span>' : '<span class="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs text-amber-900">Draft</span>') + '</div>' +
+      '<div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-xs uppercase text-gray-500"><tr><th class="p-2">Student</th><th class="p-2 text-right">GPA</th><th class="p-2 text-right">CGPA</th><th class="p-2 text-right">Units failed</th><th class="p-2 text-right">Carry-overs</th><th class="p-2">Recommended</th><th class="p-2">Decision</th></tr></thead><tbody>' +
+      l.entries.map(function (e) {
+        var dec = edit ? '<select class="rounded border border-gray-300 px-2 py-1 text-sm" data-entry="' + esc(e.id) + '" data-rec="' + esc(e.recommendation) + '"><option value="">Choose</option>' +
+            choices.map(function (c) { return '<option value="' + c + '"' + (c === e.decision ? ' selected' : '') + '>' + esc(REC[c]) + '</option>'; }).join('') + '</select>'
+          : esc(REC[e.decision] || 'Not decided');
+        return '<tr class="border-t border-gray-100' + (!e.decision ? ' bg-amber-50/40' : '') + '"><td class="p-2"><b>' + esc(e.name) + '</b><br><span class="text-xs text-gray-500">' + esc(e.matric_no || e.admission_no) + '</span></td>' +
+          '<td class="p-2 text-right">' + esc(e.gpa == null ? '' : Number(e.gpa).toFixed(2)) + '</td><td class="p-2 text-right">' + esc(e.cgpa == null ? '' : Number(e.cgpa).toFixed(2)) + '</td>' +
+          '<td class="p-2 text-right">' + esc(e.units_failed) + '</td><td class="p-2 text-right">' + esc(e.carry_overs) + '</td>' +
+          '<td class="p-2">' + esc(REC[e.recommendation] || e.recommendation) + (e.reason ? '<br><span class="text-xs text-gray-500">' + esc(e.reason) + '</span>' : '') + '</td>' +
+          '<td class="p-2">' + dec + (e.note ? '<br><span class="text-xs text-gray-600">' + esc(e.note) + '</span>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (l.can_confirm ? '<div class="mt-5 flex flex-wrap items-end gap-3 border-t border-gray-100 pt-4"><label class="text-sm">Academic board meeting and minute<br><input id="board" class="' + input + ' w-80" placeholder="e.g. Academic board, 5 Jan 2027, minute 2"></label>' +
+        '<button id="confirm" class="' + btn + '"' + (undecided ? ' disabled title="Every student needs a decision first"' : '') + '>Confirm the list</button>' +
+        (undecided ? '<span class="text-sm text-amber-800">' + esc(undecided) + ' student(s) have no decision yet.</span>' : '') + '</div>' : '') +
+      (l.board_ref ? '<p class="mt-3 text-sm text-gray-600">Board: ' + esc(l.board_ref) + '</p>' : '') + '</div>';
+    panel.querySelector('#back').onclick = function () { state.list = null; renderPromotion(); };
+    panel.querySelectorAll('[data-entry]').forEach(function (s) { s.onchange = async function () {
+      var v = s.value, note = null; if (!v) return;
+      if (v !== s.getAttribute('data-rec')) { note = prompt('Why does this differ from the recommendation? This note is kept with the decision.'); if (!note) { renderPromotionList(); return; } }
+      var x = await rpc('set_promotion_decision', { p_entry: s.getAttribute('data-entry'), p_decision: v, p_note: note }); renderPromotionList(); if (x) flash('Decision saved.'); }; });
+    var c = panel.querySelector('#confirm'); if (c) c.onclick = async function () {
+      var ref = panel.querySelector('#board').value.trim(); if (!ref) return flash('Record the board meeting and minute first.', true);
+      if (!confirm('Confirm this list? Levels change for every student on it, and the list locks.')) return;
+      var x = await rpc('confirm_promotion_list', { p_list: l.id, p_board_ref: ref }); if (x) { flash('Confirmed. ' + x.data.students + ' students updated.'); renderPromotionList(); } };
+  }
+
+  // ------------------------------------------------------------- postings
+  var FKIND = { hospital: 'Hospital', health_centre: 'Health centre', pharmacy: 'Pharmacy', laboratory: 'Laboratory', community: 'Community', other: 'Other' };
+  var PST = { planned: 'Planned', active: 'On posting', completed: 'Completed', cancelled: 'Cancelled' };
+  var LOG = { pending: 'Logbook waiting for review', approved: 'Logbook approved', rejected: 'Logbook sent back' };
+  async function renderPostings() {
+    var panel = document.getElementById('panel');
+    var r = await Promise.all([rpc('postings_list', { p_semester: state.semester }), db.from('facilities').select('*').order('name')]);
+    var rows = r[0] ? r[0].data : [], fac = r[1].data || [];
+    var coord = state.roles.postings_coordinator || state.roles.admin;
+    var active = fac.filter(function (f) { return f.active; });
+    var postable = state.courses.filter(function (c) { return /post|clinical|field|practicum|attach/i.test(c.title); });
+    panel.innerHTML =
+      (coord ? '<details class="mb-5 rounded border border-gray-200 bg-white p-4"' + (active.length ? '' : ' open') + '><summary class="cursor-pointer font-semibold">Facilities (' + esc(fac.length) + ')</summary>' +
+        '<form id="fac" class="mt-3 grid gap-3 sm:grid-cols-3"><input name="name" required placeholder="Name, e.g. General Hospital Suleja" class="' + input + '"><select name="kind" class="' + input + '">' +
+        Object.keys(FKIND).map(function (k) { return '<option value="' + k + '">' + FKIND[k] + '</option>'; }).join('') + '</select><input name="lga" placeholder="LGA" class="' + input + '">' +
+        '<input name="address" placeholder="Address" class="' + input + '"><input name="contact_name" placeholder="Contact person" class="' + input + '"><input name="contact_phone" placeholder="Contact phone" class="' + input + '">' +
+        '<input name="capacity" type="number" min="1" placeholder="Students at a time (blank for no limit)" class="' + input + '"><input name="state" placeholder="State" value="Niger" class="' + input + '"><button class="' + btn + '">Add facility</button></form>' +
+        (fac.length ? '<ul class="mt-3 divide-y divide-gray-100 text-sm">' + fac.map(function (f) {
+          return '<li class="flex flex-wrap items-center justify-between gap-2 py-2"><span><b>' + esc(f.name) + '</b> <span class="text-gray-500">' + esc(FKIND[f.kind] || f.kind) + (f.lga ? ', ' + esc(f.lga) : '') + (f.capacity ? ', ' + esc(f.capacity) + ' at a time' : '') + '</span>' + (f.active ? '' : ' <span class="text-xs text-red-700">not in use</span>') + '</span>' +
+            '<button class="text-xs text-green-800 underline" data-fact="' + esc(f.id) + '">' + (f.active ? 'Stop using' : 'Use again') + '</button></li>'; }).join('') + '</ul>' : '') + '</details>' +
+        '<details class="mb-5 rounded border border-gray-200 bg-white p-4"><summary class="cursor-pointer font-semibold">Post a student</summary><form id="place" class="mt-3 grid gap-3 sm:grid-cols-3">' +
+        '<input name="admission_no" required placeholder="Admission number, e.g. ACHSTS0012" class="' + input + '"><select name="facility_id" required class="' + input + '"><option value="">Choose a facility</option>' +
+        active.map(function (f) { return '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>'; }).join('') + '</select>' +
+        '<select name="kind" class="' + input + '"><option value="clinical">Clinical posting</option><option value="community">Community posting</option></select>' +
+        '<label class="text-sm">Starts<br><input name="starts_on" type="date" required class="' + input + ' w-full"></label><label class="text-sm">Ends<br><input name="ends_on" type="date" required class="' + input + ' w-full"></label>' +
+        '<label class="text-sm">Course it scores (optional)<br><select name="course_id" class="' + input + ' w-full">' + courseOptions('', postable.length ? function (c) { return postable.indexOf(c) >= 0; } : null) + '</select></label>' +
+        '<input name="supervisor_name" placeholder="Supervisor at the facility" class="' + input + '"><input name="supervisor_phone" placeholder="Supervisor phone" class="' + input + '"><button class="' + btn + '">Post the student</button></form></details>' : '') +
+      (rows.length ? '<div class="overflow-x-auto rounded border border-gray-200 bg-white"><table class="w-full text-left text-sm"><thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="p-3">Student</th><th class="p-3">Facility</th><th class="p-3">Dates</th><th class="p-3">Supervisor</th><th class="p-3">Logbook</th><th class="p-3">Score</th><th class="p-3"></th></tr></thead><tbody>' +
+        rows.map(function (x) {
+          var m = x.can_manage && x.status !== 'cancelled';
+          return '<tr class="border-t border-gray-100"><td class="p-3"><b>' + esc(x.name) + '</b><br><span class="text-xs text-gray-500">' + esc(x.matric_no || x.admission_no) + ', ' + esc(x.programme) + '</span></td>' +
+            '<td class="p-3">' + esc(x.facility) + '<br><span class="text-xs text-gray-500">' + (x.kind === 'community' ? 'Community' : 'Clinical') + (x.course ? ', ' + esc(x.course) : '') + '</span></td>' +
+            '<td class="p-3 whitespace-nowrap">' + esc(x.starts_on) + '<br>' + esc(x.ends_on) + '<br><span class="text-xs text-gray-500">' + esc(PST[x.status] || x.status) + '</span></td>' +
+            '<td class="p-3">' + esc(x.supervisor_name || '') + (x.supervisor_phone ? '<br><span class="text-xs text-gray-500">' + esc(x.supervisor_phone) + '</span>' : '') + '</td>' +
+            '<td class="p-3">' + (x.has_logbook ? '<button class="text-xs text-green-800 underline" data-log="' + esc(x.id) + '">Open logbook</button><br><span class="text-xs">' + esc(LOG[x.logbook_status] || '') + '</span>' : '<span class="text-xs text-gray-500">Not uploaded</span>') +
+              (x.logbook_note ? '<br><span class="text-xs text-red-700">' + esc(x.logbook_note) + '</span>' : '') +
+              (m && x.has_logbook && x.logbook_status === 'pending' ? '<br><button class="' + btn2 + ' mt-1" data-lok="' + esc(x.id) + '">Approve</button> <button class="text-xs text-red-700 underline" data-lno="' + esc(x.id) + '">Send back</button>' : '') + '</td>' +
+            '<td class="p-3">' + (x.score == null ? '' : '<b>' + esc(num(x.score)) + '</b>/100') + (m && x.score == null ? '<button class="' + btn2 + '" data-score="' + esc(x.id) + '">Record score</button>' : '') + '</td>' +
+            '<td class="p-3">' + (m && x.score == null ? '<button class="text-xs text-red-700 underline" data-cancel="' + esc(x.id) + '">Cancel</button>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="text-gray-600">No postings this semester yet.</p>') +
+      '<p class="mt-3 text-xs text-gray-500">The supervisor\u2019s score is out of 100. On the course\u2019s result sheet, the lecturer fills it in with \u201cFill from postings\u201d, and it is split between CA and exam in the usual proportion.</p>';
+    var f = panel.querySelector('#fac'); if (f) f.onsubmit = async function (e) { e.preventDefault();
+      var p = {}; Array.prototype.forEach.call(f.elements, function (el) { if (el.name) p[el.name] = el.value.trim(); });
+      if (await rpc('save_facility', { p: p })) { flash('Facility added.'); renderPostings(); } };
+    panel.querySelectorAll('[data-fact]').forEach(function (b) { b.onclick = async function () {
+      var x = fac.find(function (y) { return y.id === b.getAttribute('data-fact'); });
+      if (await rpc('save_facility', { p: { id: x.id, name: x.name, kind: x.kind, lga: x.lga, state: x.state, address: x.address, contact_name: x.contact_name, contact_phone: x.contact_phone, capacity: x.capacity, notes: x.notes, active: !x.active } })) renderPostings(); }; });
+    var pl = panel.querySelector('#place'); if (pl) pl.onsubmit = async function (e) { e.preventDefault();
+      var p = { semester_id: state.semester }; Array.prototype.forEach.call(pl.elements, function (el) { if (el.name && el.value) p[el.name] = el.value.trim(); });
+      p.admission_no = (p.admission_no || '').toUpperCase();
+      if (await rpc('save_posting', { p: p })) { flash('Student posted.'); renderPostings(); } };
+    panel.querySelectorAll('[data-log]').forEach(function (b) { b.onclick = async function () {
+      var x = await rpc('logbook_path', { p_posting: b.getAttribute('data-log') }); if (!x || !x.data) return flash('You can\u2019t open this logbook.', true);
+      var s = await db.storage.from('documents').createSignedUrl(x.data, 300); if (s.error) return flash(msg(s.error), true); window.open(s.data.signedUrl, '_blank', 'noopener'); }; });
+    panel.querySelectorAll('[data-lok]').forEach(function (b) { b.onclick = async function () {
+      if (await rpc('review_logbook', { p_posting: b.getAttribute('data-lok'), p_approve: true, p_note: null })) { flash('Logbook approved.'); renderPostings(); } }; });
+    panel.querySelectorAll('[data-lno]').forEach(function (b) { b.onclick = async function () {
+      var note = prompt('What does the student need to fix? They see this note.'); if (!note) return;
+      if (await rpc('review_logbook', { p_posting: b.getAttribute('data-lno'), p_approve: false, p_note: note })) { flash('Sent back to the student.'); renderPostings(); } }; });
+    panel.querySelectorAll('[data-score]').forEach(function (b) { b.onclick = async function () {
+      var v = prompt('The supervisor\u2019s score, out of 100'); if (v == null || v.trim() === '') return;
+      var note = prompt('A note with the score (optional)') || null;
+      if (await rpc('record_posting_score', { p_posting: b.getAttribute('data-score'), p_score: Number(v), p_note: note })) { flash('Score recorded.'); renderPostings(); } }; });
+    panel.querySelectorAll('[data-cancel]').forEach(function (b) { b.onclick = async function () {
+      var note = prompt('Why is this posting cancelled?'); if (!note) return;
+      if (await rpc('cancel_posting', { p_posting: b.getAttribute('data-cancel'), p_note: note })) { flash('Posting cancelled.'); renderPostings(); } }; });
+  }
+
   // ------------------------------------------------------------- page
   var TABS = {
     forms: { label: 'Course forms', show: function (r) { return r.level_adviser || r.hod || r.registrar; }, draw: renderForms },
     registers: { label: 'Class registers', show: function (r) { return r.lecturer || r.hod; }, draw: renderRegisters },
     timetable: { label: 'Timetables', show: function () { return true; }, draw: renderTimetable },
     results: { label: 'Result sheets', show: function (r) { return r.lecturer || r.hod || r.exams_officer || r.registrar; }, draw: renderResults },
-    amendments: { label: 'Amendments', show: function (r) { return r.lecturer || r.hod || r.exams_officer || r.registrar; }, draw: renderAmendments }
+    amendments: { label: 'Amendments', show: function (r) { return r.lecturer || r.hod || r.exams_officer || r.registrar; }, draw: renderAmendments },
+    promotion: { label: 'Promotion', show: function (r) { return r.registrar || r.exams_officer || r.hod; }, draw: renderPromotion },
+    postings: { label: 'Postings', show: function (r) { return r.postings_coordinator || r.hod || r.registrar || r.lecturer; }, draw: renderPostings }
   };
   function render() {
     var tabs = Object.keys(TABS).filter(function (t) { return TABS[t].show(state.roles); });
@@ -358,7 +496,7 @@
     }).join('') + '</nav><label class="text-sm">Semester<br><select id="sem" class="' + input + '">' + state.semesters.map(function (s) {
       return '<option value="' + esc(s.id) + '"' + (s.id === state.semester ? ' selected' : '') + '>' + esc(s.label) + '</option>'; }).join('') + '</select></label></div>' +
       '<div id="flash" hidden></div><h2 class="mb-4 font-serif text-2xl text-gray-900">' + TABS[state.tab].label + '</h2><div id="panel"><p class="text-gray-600">Loading&hellip;</p></div>';
-    app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { state.tab = b.getAttribute('data-tab'); state.openReg = null; state.meeting = null; state.sheet = null; history.replaceState(null, '', '#' + state.tab); render(); }; });
+    app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { state.tab = b.getAttribute('data-tab'); state.openReg = null; state.meeting = null; state.sheet = null; state.list = null; history.replaceState(null, '', '#' + state.tab); render(); }; });
     app.querySelector('#sem').onchange = function (e) { state.semester = e.target.value; state.openReg = null; state.meeting = null; state.sheet = null; render(); };
     TABS[state.tab].draw();
   }
@@ -376,7 +514,7 @@
     var s = await db.auth.getSession();
     var user = s.data && s.data.session && s.data.session.user;
     if (!user) return signIn();
-    var names = ['admin', 'registrar', 'hod', 'level_adviser', 'lecturer', 'exams_officer'];
+    var names = ['admin', 'registrar', 'hod', 'level_adviser', 'lecturer', 'exams_officer', 'postings_coordinator'];
     var checks = await Promise.all(names.map(function (r) { return db.rpc('has_role', { want: r }); }));
     if (checks[0].error) { app.innerHTML = '<p class="text-gray-700">The college tables aren\u2019t on the database yet.</p>'; return; }
     names.forEach(function (n, i) { state.roles[n] = checks[i].data === true; });
@@ -392,7 +530,7 @@
       db.from('staff').select('user_id, full_name').eq('active', true).order('full_name')]);
     state.semesters = (r[0].data || []).map(function (x) { return { id: x.id, label: (x.academic_sessions ? x.academic_sessions.name + ' ' : '') + ['', 'first', 'second', 'third'][x.number] + ' semester' }; });
     state.semester = t.data || (state.semesters[0] && state.semesters[0].id);
-    state.courses = (r[1].data || []).map(function (c) { return { id: c.id, code: c.code, title: c.title, level: c.level, programme: c.programmes ? c.programmes.name : '' }; });
+    state.courses = (r[1].data || []).map(function (c) { return { id: c.id, code: c.code, title: c.title, level: c.level, programme_id: c.programme_id, programme: c.programmes ? c.programmes.name : '' }; });
     state.staff = r[2].data || [];
     if (!state.semester) { app.innerHTML = '<p class="text-gray-700">No semester is set up yet. The registrar adds one on the College setup page.</p>'; return; }
     var h = location.hash.replace('#', ''); if (TABS[h]) state.tab = h;

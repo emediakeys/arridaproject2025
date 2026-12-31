@@ -1,6 +1,6 @@
 -- ARRIDA College: lock down who can read and write what.
 --
--- Written Dec 31, 2026. NOT applied yet: apply only after Hanif says yes.
+-- Written Dec 31, 2026. Applied to the live database Dec 31, 2026 (Hanif said yes).
 -- Nothing here deletes a row. One column moves (students.password, a plaintext
 -- copy that the site never uses) into a private table first, so its values are
 -- kept. Every other change is a policy, a privilege, a new column or a new table.

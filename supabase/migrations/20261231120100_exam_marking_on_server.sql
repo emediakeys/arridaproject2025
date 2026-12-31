@@ -1,6 +1,6 @@
 -- ARRIDA College: mark exams on the server, keep answers out of the browser.
 --
--- Written Dec 31, 2026. NOT applied yet: apply only after Hanif says yes,
+-- Written Dec 31, 2026. Applied to the live database Dec 31, 2026 (Hanif said yes).
 -- and after 20261231120000_lock_down_access.sql.
 --
 -- Before: the CBT pages (exam2026, paper2, paper3) carried the answer key in
@@ -156,5 +156,9 @@ begin
 end $$;
 revoke all on function public.submit_exam(uuid, jsonb) from public;
 grant execute on function public.submit_exam(uuid, jsonb) to authenticated;
+
+-- Supabase gives anon execute on new functions by default; these need a sign-in.
+revoke execute on function public.get_exam_questions(uuid), public.has_sat_paper(text),
+  public.submit_exam(uuid, jsonb), public.submit_paper(text, jsonb) from anon;
 
 commit;

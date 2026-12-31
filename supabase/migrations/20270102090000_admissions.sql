@@ -112,7 +112,7 @@ begin
   if current_user not in ('anon', 'authenticated') or public.has_role('registrar') then
     null;  -- server functions, migrations and the registrar may set these
   elsif tg_op = 'INSERT' then
-    new.status           := case when new.payment_status = 'PAID' then 'applied' else 'started' end;
+    new.status           := 'started';  -- only the payment functions mark a fee paid
     new.matric_no        := null;
     new.entry_session_id := null;
     new.current_level    := null;
@@ -137,8 +137,11 @@ begin
     if old.status not in ('started', 'applied') then new.jamb_no := old.jamb_no; end if;
   end if;
 
-  -- Stage moves that follow from payments.
-  if tg_op = 'UPDATE' then
+  -- Stage moves that follow from payments. Only when the payment change
+  -- itself is allowed (payment functions, admins), so a student who tries to
+  -- mark their own fee paid doesn't move a stage either.
+  if tg_op = 'UPDATE' and (current_user not in ('anon', 'authenticated')
+                           or coalesce(auth.role(), '') = 'service_role' or public.is_admin()) then
     if new.status = 'started' and new.payment_status = 'PAID' then new.status := 'applied'; end if;
     if new.status = 'admitted' and coalesce(new.has_paid_acceptance, false) and not coalesce(old.has_paid_acceptance, false) then
       new.status := 'accepted'; new.accepted_at := now();

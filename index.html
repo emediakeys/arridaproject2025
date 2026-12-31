@@ -1,730 +1,207 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ACHSTS Home</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-  <link rel="icon" type="image/png" sizes="32x32" href="icon.jpg">
-  <link rel="icon" type="image/png" sizes="16x16" href="icon.jpg">
-  <link rel="apple-touch-icon" href="icon.jpg">
-
-
-  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <style>
-    /* Custom Configuration for Theme, Font, and Hero */
-    :root {
-      --primary-color: #3b82f6;
-      /* Blue 500 */
-      --secondary-color: #10b981;
-      /* Emerald 500 */
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      scroll-behavior: smooth;
-    }
-
-    /* Custom scroll-padding for smooth scrolling to sections below fixed header */
-    html {
-      scroll-padding-top: 6rem;
-    }
-
-    /* Hero Section Styling (Background Placeholder) */
-    .hero-section {
-      /* Placeholder image URL is used for the image src */
-      background-image: url('images/DSC_3652.JPG');
-      background-size: cover;
-      background-position: center;
-      background-attachment: fixed;
-      /* Parallax effect */
-      height: 100vh;
-    }
-
-    .overlay {
-      background-color: rgba(0, 0, 0, 0.6);
-    }
-
-    /* Mobile Menu Visibility Control */
-    .menu {
-      transition: transform 0.3s ease-in-out;
-    }
-
-    .menu.hidden-on-mobile {
-      transform: translateX(100%);
-    }
-
-    /* Lightbox for Gallery and Course Modal Base Style */
-    .modal-base {
-      display: none;
-      position: fixed;
-      z-index: 1000;
-      left: 0;
-      top: 0;
-      width: 100%;
-      height: 100%;
-      overflow: auto;
-      background-color: rgba(0, 0, 0, 0.7);
-      justify-content: center;
-      align-items: center;
-      /* Ensure modal is centered vertically and horizontally */
-      padding: 1rem;
-    }
-
-    /* Specific Gallery Lightbox styles */
-    .lightbox-content {
-      margin: auto;
-      display: block;
-      width: 90%;
-      max-width: 900px;
-    }
-
-    .lightbox-image {
-      width: 100%;
-      height: auto;
-      max-height: 90vh;
-      object-fit: contain;
-    }
-
-    /* Modal Close Button Style */
-    .modal-close {
-      position: absolute;
-      top: 15px;
-      right: 35px;
-      color: #f1f1f1;
-      font-size: 40px;
-      font-weight: bold;
-      transition: 0.3s;
-      cursor: pointer;
-      z-index: 1001;
-    }
-
-    .modal-close:hover,
-    .modal-close:focus {
-      color: #bbb;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    
-    /* Utility to truncate text in card preview */
-    .line-clamp-3 {
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    /* Social Feed Styles */
-    .like-anim {
-      animation: pop 0.3s ease-in-out;
-    }
-    @keyframes pop {
-      0% { transform: scale(1); }
-      50% { transform: scale(1.3); }
-      100% { transform: scale(1); }
-    }
-    .comment-section {
-        max-height: 0;
-        overflow: hidden;
-        transition: max-height 0.3s ease-out;
-    }
-    .comment-section.open {
-        max-height: 300px; /* Adjust based on needs or use JS for auto height */
-        overflow-y: auto;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARRIDA College of Health Science Technology, Suleja</title>
+<meta name="description" content="ARRIDA College of Health Science Technology in Suleja, Niger State trains community health workers, public health, pharmacy and laboratory technicians. Apply online.">
+<meta name="theme-color" content="#0f3a1d">
+<meta property="og:title" content="ARRIDA College of Health Science Technology, Suleja">
+<meta property="og:description" content="ARRIDA College of Health Science Technology in Suleja, Niger State trains community health workers, public health, pharmacy and laboratory technicians. Apply online.">
+<meta property="og:image" content="assets/img/grads-2.webp">
+<link rel="icon" href="icon.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
 </head>
-
-<body class="text-gray-800 antialiased bg-gray-50">
-
-  <nav class="navbar fixed top-0 left-0 w-full bg-white shadow-lg z-50 transition duration-300 ease-in-out">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-20">
-        <div class="flex-shrink-0">
-          <a href="#hero-section" class="text-2xl font-extrabold text-blue-600 hover:text-blue-800 transition">
-            <i class="fas fa-mosque mr-2"></i><span class="text-gray-800">ACHSTS</span>
-          </a>
-        </div>
-
-        <ul class="hidden lg:flex space-x-6 items-center">
-          <li><a href="#hero" class="text-gray-700 hover:text-blue-600 font-medium transition duration-150">Home</a></li>
-          <li><a href="#about-section"
-              class="text-gray-700 hover:text-blue-600 font-medium transition duration-150">About</a></li>
-          <li><a href="#gallery"
-              class="text-gray-700 hover:text-blue-600 font-medium transition duration-150">Gallery</a></li>
-          <li><a href="#admission"
-              class="text-gray-700 hover:text-blue-600 font-medium transition duration-150">Admission</a></li>
-
-          <li class="relative">
-  <details class="group">
-    <summary
-      class="cursor-pointer list-none text-gray-700 hover:text-blue-600 font-medium transition duration-150">
-      Login
-    </summary>
-
-    <div
-      class="absolute left-1/2 -translate-x-1/2 mt-3 w-48 bg-white rounded-lg shadow-xl 
-              transition duration-300 z-50 border border-gray-100">
-
-      <a href="student_dashboard.html"
-        class="block px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-t-lg transition">
-        <i class="fas fa-user-graduate w-5 mr-2"></i> Student Login
-      </a>
-
-      <a href="admin_portal.html"
-        class="block px-4 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-b-lg transition">
-        <i class="fas fa-user-shield w-5 mr-2"></i> Admin Login
-      </a>
-    </div>
-  </details>
-</li>
-
-          <li><a href="#news" class="text-gray-700 hover:text-blue-600 font-medium transition duration-150">News</a>
-          </li>
-          <li><a href="#team" class="text-gray-700 hover:text-blue-600 font-medium transition duration-150">Teachers</a>
-          </li>
-          <li><a href="#contact-section"
-              class="text-gray-700 hover:text-blue-600 font-medium transition duration-150">Contact</a></li>
-          <li>
-            <a href="prenational.html"
-              class="py-2 px-4 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition duration-150 font-semibold shadow-md">
-              External Exam
-            </a>
-          </li>
-        </ul>
-
-        <div class="flex lg:hidden items-center space-x-3">
-          <button class="text-2xl text-gray-800 hover:text-blue-600" id="menu-open-button">
-            <i class="fas fa-bars"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <ul id="mobile-menu"
-      class="menu hidden-on-mobile fixed top-0 right-0 w-64 h-full bg-white shadow-xl p-6 lg:hidden flex flex-col space-y-4 z-50">
-      <button class="text-2xl text-gray-800 self-end mb-4 hover:text-blue-600" id="menu-close-button">
-        <i class="fas fa-times"></i>
-      </button>
-      <li><a href="#hero"
-          class="text-gray-700 hover:text-blue-600 font-medium text-lg border-b pb-1 transition duration-150">Home</a>
-      </li>
-      <li><a href="#about-section"
-          class="text-gray-700 hover:text-blue-600 font-medium text-lg border-b pb-1 transition duration-150">About</a>
-      </li>
-      <li><a href="#gallery"
-          class="text-gray-700 hover:text-blue-600 font-medium text-lg border-b pb-1 transition duration-150">Gallery</a>
-      </li>
-      <li><a href="#admission"
-          class="text-gray-700 hover:text-blue-600 font-medium text-lg border-b pb-1 transition duration-150">Admission</a>
-      </li>
-
-      <li class="pt-2">
-        <p class="text-gray-500 text-sm font-semibold mb-1">Login</p>
-        <a href="student_dashboard.html"
-          class="block px-3 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition">
-          <i class="fas fa-user-graduate w-5 mr-2"></i> Student Login
-        </a>
-        <a href="admin_portal.html"
-          class="block px-3 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-600 rounded-lg transition">
-          <i class="fas fa-user-shield w-5 mr-2"></i> Admin Login
-        </a>
-      </li>
-      <li><a href="#news"
-          class="text-gray-700 hover:text-blue-600 font-medium text-lg border-b pb-1 transition duration-150">News</a>
-      </li>
-      <li><a href="#team"
-          class="text-gray-700 hover:text-blue-600 font-medium text-lg border-b pb-1 transition duration-150">Teachers</a>
-      </li>
-      <li><a href="#contact-section"
-          class="text-gray-700 hover:text-blue-600 font-medium text-lg border-b pb-1 transition duration-150">Contact</a>
-      </li>
-      <li>
-        <a href="prenational.html"
-          class="block w-full text-center py-2 px-4 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition duration-150 font-semibold shadow-md mt-4">
-          External Exam
-        </a>
-      </li>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="topbar">
+  <div class="wrap">
+    <ul>
+      <li><a href="tel:+2348038578902">0803 857 8902</a></li>
+      <li class="hide-sm"><a href="tel:+2348028267789">0802 826 7789</a></li>
+      <li class="hide-sm"><a href="mailto:arridainfo@gmail.com">arridainfo@gmail.com</a></li>
     </ul>
-  </nav>
-
-  <main>
-    <section class="hero-section flex items-center justify-center text-center" id="hero">
-      <div class="overlay w-full h-full flex flex-col items-center justify-center p-6 sm:p-12">
-        <h1 class="headline text-4xl sm:text-5xl lg:text-7xl font-extrabold text-white mb-4">
-          Welcome to <span class="text-blue-300">ACHSTS</span>
-        </h1>
-        <h1 class="text-xl sm:text-3xl lg:text-4xl font-light text-white mb-6 max-w-4xl">ARRIDA COLLEGE OF HEALTH
-          SCIENCE TECHNOLOGY SULEJA</h1>
-        <p class="tagline text-lg sm:text-xl text-gray-200 mb-10">
-          Your Health is our Concern.
-        </p>
-        <a href="form.html"
-          class="bg-yellow-500 text-gray-900 font-bold py-3 px-8 rounded-full shadow-lg hover:bg-yellow-400 transition duration-300 transform hover:scale-105">
-          Apply Now
-        </a>
-      </div>
-    </section>
-
-    <section class="about-section py-16 md:py-24" id="about-section">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          <div class="relative w-full overflow-hidden rounded-xl shadow-2xl">
-            <img src="images/DSC_3728.JPG" alt="Abdulmalik Usaini, Director"
-              class="w-full h-auto object-cover transition duration-500 hover:scale-105">
-            <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
-          </div>
-
-          <div class="about-details">
-            <p class="text-sm font-semibold uppercase text-blue-600 mb-2">About Our Institution</p>
-            <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">ABDULMALIK USAINI</h1>
-            <i class="block text-xl font-medium text-emerald-600 mb-4">Director</i>
-
-            <div class="flex space-x-4 mb-8">
-              <a href="https://www.tiktok.com/@hanifessaiy?_t=ZM-8wxL6yx5MJC&_r=1"
-                class="text-2xl text-gray-500 hover:text-pink-600 transition"><i class="fa-brands fa-tiktok"></i></a>
-              <a href="https://www.instagram.com/hanif_essaiy?igsh=d3ZoN3FmMGloNGRx&utm_source=qr"
-                class="text-2xl text-gray-500 hover:text-purple-600 transition"><i
-                  class="fa-brands fa-instagram"></i></a>
-              <a href="https://wa.me/2347040686186" class="text-2xl text-gray-500 hover:text-green-500 transition"><i
-                  class="fa-brands fa-whatsapp"></i></a>
-            </div>
-
-            <p class="about-text text-gray-600 mb-4 leading-relaxed">
-              The ARRIDA School of Health Sciences Technology is a leading institution committed to training skilled,
-              compassionate, and competent healthcare professionals. Our mission is to provide high-quality education
-              that
-              combines modern classroom learning with hands-on practical experience.
-            </p>
-            <p class="about-text text-gray-600 mb-8 leading-relaxed">
-              At ARRIDA School of Health Sciences Technology, students learn in a supportive environment equipped with
-              essential facilities, experienced instructors, and a curriculum designed to meet today’s healthcare
-              standards. We focus on building professionals who are prepared to serve in hospitals, laboratories,
-              community health centers, research institutions, and public health organizations.
-            </p>
-
-            <div class="flex space-x-4">
-              <a href="images/Covr1.jgp" download="Ar-rida Flyer"
-                class="py-3 px-6 bg-blue-600 text-white font-semibold rounded-lg shadow-md hover:bg-blue-700 transition duration-150">
-                Download Flier
-              </a>
-              <a href="#contact-section"
-                class="py-3 px-6 bg-gray-200 text-gray-800 font-semibold rounded-lg shadow-md hover:bg-gray-300 transition duration-150">
-                Contact Us
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="services-section bg-gray-100 py-16 md:py-24" id="admission">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <h3 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">Courses We Offer</h3>
-        <p class="text-gray-600 mb-12 max-w-3xl mx-auto">Click on any course card to view detailed information, duration,
-          certification level, and key features.</p>
-
-        <div id="courses-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          </div>
-
-        <div class="mt-12">
-          <a href="form.html"
-            class="py-3 px-8 bg-blue-600 text-white font-bold rounded-full shadow-lg hover:bg-blue-700 transition duration-300">
-            Apply Now!
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class="gallery-section py-16 md:py-24" id="gallery">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <h3 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-12">Gallery</h3>
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          <div
-            class="gallery-item relative overflow-hidden rounded-xl shadow-lg cursor-pointer transform hover:scale-[1.02] transition duration-300 group">
-            <img src="images/DSC_3654.JPG" alt="Gallery 1" class="gallery-img w-full h-48 object-cover">
-            <div
-              class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center">
-              <i class="fas fa-expand text-white text-2xl"></i>
-            </div>
-          </div>
-          <div
-            class="gallery-item relative overflow-hidden rounded-xl shadow-lg cursor-pointer transform hover:scale-[1.02] transition duration-300 group">
-            <img src="images/DSC_3656.JPG" alt="Gallery 2" class="gallery-img w-full h-48 object-cover">
-            <div
-              class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center">
-              <i class="fas fa-expand text-white text-2xl"></i>
-            </div>
-          </div>
-          <div
-            class="gallery-item relative overflow-hidden rounded-xl shadow-lg cursor-pointer transform hover:scale-[1.02] transition duration-300 group">
-            <img src="images/DSC_3672.JPG" alt="Gallery 3" class="gallery-img w-full h-48 object-cover">
-            <div
-              class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center">
-              <i class="fas fa-expand text-white text-2xl"></i>
-            </div>
-          </div>
-          <div
-            class="gallery-item relative overflow-hidden rounded-xl shadow-lg cursor-pointer transform hover:scale-[1.02] transition duration-300 group">
-            <img src="images/DSC_3720.JPG" alt="Gallery 4" class="gallery-img w-full h-48 object-cover">
-            <div
-              class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center">
-              <i class="fas fa-expand text-white text-2xl"></i>
-            </div>
-          </div>
-          <div
-            class="gallery-item relative overflow-hidden rounded-xl shadow-lg cursor-pointer transform hover:scale-[1.02] transition duration-300 group">
-            <img src="images/DSC_3751.JPG" alt="Gallery 5" class="gallery-img w-full h-48 object-cover">
-            <div
-              class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center">
-              <i class="fas fa-expand text-white text-2xl"></i>
-            </div>
-          </div>
-          <div
-            class="gallery-item relative overflow-hidden rounded-xl shadow-lg cursor-pointer transform hover:scale-[1.02] transition duration-300 group">
-            <img src="images/DSC_3757.JPG" alt="Gallery 6" class="gallery-img w-full h-48 object-cover">
-            <div
-              class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center">
-              <i class="fas fa-expand text-white text-2xl"></i>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="news-section bg-gray-100 py-16 md:py-24" id="news">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
-            <h3 class="text-3xl sm:text-4xl font-bold text-gray-900">Campus News Feed</h3>
-            <p class="text-gray-600 mt-2">Latest updates, announcements, and events from ACHSTS.</p>
-        </div>
-
-        <div id="news-feed" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div class="col-span-full text-center py-10">
-                <i class="fas fa-spinner fa-spin text-4xl text-blue-500"></i>
-                <p class="text-gray-500 mt-2">Loading news feed...</p>
-            </div>
-        </div>
-
-      </div>
-    </section>
-
-    <section class="my-team py-16 md:py-24" id="team">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <h3 class="text-3xl sm:text-4xl font-bold text-gray-900 mb-12">Our Teachers & Staff</h3>
-        <div id="team-container" class="grid grid-cols-2 md:grid-cols-4 gap-8">
-          </div>
-      </div>
-    </section>
-
-    <section class="contact-section bg-blue-600 py-16 md:py-24" id="contact-section">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h3 class="text-3xl sm:text-4xl font-bold text-white mb-12 text-center">Contact Us</h3>
-        <div class="bg-white rounded-xl shadow-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-2">
-
-          <form id="contact-form" class="p-8 md:p-12 space-y-6">
-            <h2 class="text-2xl font-bold text-gray-900 mb-4">Send a Message</h2>
-            <input type="text" name="name" placeholder="Full Name" required
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition">
-            <input type="email" name="email" placeholder="Email Address" required
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition">
-            <textarea name="message" rows="5" placeholder="Your Message" required
-              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition"></textarea>
-            <button type="submit"
-              class="w-full py-3 px-6 bg-emerald-500 text-white font-semibold rounded-lg shadow-md hover:bg-emerald-600 transition duration-150 transform hover:scale-[1.01]">
-              Send Message
-            </button>
-          </form>
-
-          <div class="bg-blue-700 p-8 md:p-12 text-white flex flex-col justify-center">
-            <h2 class="text-2xl font-bold mb-6">Contact Information</h2>
-            <ul class="space-y-4 text-gray-200">
-              <li class="flex items-start">
-                <i class="fa-solid fa-envelope mt-1 mr-3 text-emerald-300"></i>
-                <span>arridainfo@gmail.com</span>
-              </li>
-              <li class="flex items-start">
-                <i class="fa-solid fa-phone mt-1 mr-3 text-emerald-300"></i>
-                <span>08038578902, 08028267789</span>
-              </li>
-              <li class="flex items-start">
-                <i class="fa-solid fa-location-dot mt-1 mr-3 text-emerald-300"></i>
-                <span>Bakin Iku, Kaduna Road, Suleja, Nigeria.</span>
-              </li>
-              <li class="flex items-start">
-                <i class="fa-solid fa-calendar-days mt-1 mr-3 text-emerald-300"></i>
-                <span>Monday–Friday, 7:00 AM – 6:00 PM</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <footer class="site-footer bg-gray-900 text-white py-6">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-gray-400">
-    &copy; 2026 ARRIDA. | Powered by 
-    <a href="https://skynex.com.ng" target="_blank" rel="noopener noreferrer" class="font-semibold hover:text-green-500 transition-colors duration-300">
-        Skynex Solutions Limited
-    </a>
+    <ul>
+      <li><a href="student_dashboard.html">Student portal</a></li>
+      <li><a href="check_result.html">Exam results</a></li>
+      <li class="hide-sm"><a href="admin_portal.html">Staff login</a></li>
+    </ul>
+  </div>
 </div>
-    </footer>
-  </main>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <img src="assets/img/logo.webp" alt="" width="46" height="46">
+      <span><strong>ARRIDA College of Health<br>Science Technology</strong><span>Suleja, Niger State</span></span>
+    </a>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav id="site-nav" class="nav" aria-label="Main">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="about.html">About</a>
+      <a href="programmes.html">Programmes</a>
+      <a href="admissions.html">Admissions</a>
+      <a href="news.html">News</a>
+      <a href="contact.html">Contact</a>
+      <a class="btn" href="form.html">Apply</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
 
-  <div id="lightbox" class="modal-base">
-    <button class="modal-close">&times;</button>
-    <div class="lightbox-content">
-      <img id="lightbox-image" class="lightbox-image" src="" alt="Gallery Preview">
+<section class="opening">
+  <div class="wrap">
+    <div>
+      <span class="kicker">Suleja, Niger State</span>
+      <h1>Health workers trained close to the communities they serve.</h1>
+      <p class="lede">ARRIDA College of Health Science Technology prepares skilled and caring health workers through classroom teaching and hands-on practical training, ready for hospitals, laboratories, pharmacies and community health centres.</p>
+      <div class="actions">
+        <a class="btn" href="form.html">Start your application</a>
+        <a class="btn btn-line" href="programmes.html">See the programmes</a>
+      </div>
+      <p class="motto">&ldquo;Your health is our concern.&rdquo; &nbsp;College motto</p>
+    </div>
+    <div class="photo-stack" aria-label="Photos from the college">
+      <figure class="p1"><img src="assets/img/oath-1.webp" alt="Students taking the oath" width="300" height="200"><figcaption>Oath ceremony</figcaption></figure>
+      <figure class="p2"><img src="assets/img/grads-2.webp" alt="Graduating students in their gowns" width="300" height="225"><figcaption>Graduating students</figcaption></figure>
+      <figure class="p3"><img src="assets/img/students-1.webp" alt="Students at a college event" width="300" height="200"><figcaption>Students at a college event</figcaption></figure>
     </div>
   </div>
+</section>
 
-  <div id="course-modal" class="modal-base">
-    <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto relative p-8 m-4">
-      <button id="course-modal-close" class="modal-close !text-gray-800 !right-4 !top-4 !text-3xl">&times;</button>
-      <div class="text-center mb-6">
-        <i id="modal-icon" class="text-6xl mb-4"></i>
-        <h2 id="modal-title" class="text-3xl font-bold text-gray-900 mb-2">Course Title</h2>
-        <p id="modal-level" class="text-lg font-semibold text-emerald-600"></p>
-      </div>
+<div class="notice">
+  <div class="wrap">
+    <p><strong>Admissions are open.</strong> Apply online and pay the &#8358;7,500 form fee by card or bank transfer.</p>
+    <a href="admissions.html">How admission works</a>
+  </div>
+</div>
 
-      <p id="modal-description" class="text-gray-700 mb-6 text-center leading-relaxed border-b pb-4"></p>
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">What you can study</span><h2>Four programmes</h2></div>
+      <p>Every programme mixes classroom work with practical sessions, so you leave able to do the job.</p>
+    </div>
+    <ul class="programme-list">
+      <li><span class="num">01</span><div><h3>Community Health Extension Workers</h3><p>Primary health care in the community: home visits, immunisation, maternal and child health, and health education.</p></div><a class="more" href="programmes.html#p1">Details</a></li>
+      <li><span class="num">02</span><div><h3>Public Health</h3><p>How disease spreads in a population and how to prevent it, from data and surveys to health campaigns.</p></div><a class="more" href="programmes.html#p2">Details</a></li>
+      <li><span class="num">03</span><div><h3>Pharmacy Technician</h3><p>Safe handling, storage and dispensing of medicines under the supervision of a pharmacist.</p></div><a class="more" href="programmes.html#p3">Details</a></li>
+      <li><span class="num">04</span><div><h3>Medical Laboratory Technician</h3><p>Collecting and testing samples in the laboratory to support diagnosis and treatment.</p></div><a class="more" href="programmes.html#p4">Details</a></li>
+    </ul>
+  </div>
+</section>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
-        <div class="bg-blue-50 p-4 rounded-lg shadow-inner">
-          <p class="text-sm font-medium uppercase text-blue-600 mb-1 flex items-center">
-            <i class="fas fa-clock mr-2"></i> Course Duration
-          </p>
-          <p id="modal-duration" class="text-xl font-bold text-gray-900"></p>
-        </div>
-        <div class="bg-green-50 p-4 rounded-lg shadow-inner">
-          <p class="text-sm font-medium uppercase text-green-600 mb-1 flex items-center">
-            <i class="fas fa-certificate mr-2"></i> Certification Level
-          </p>
-          <p id="modal-level-full" class="text-xl font-bold text-gray-900"></p>
-        </div>
-      </div>
+<section class="section section-green">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">From application to lectures</span><h2>How admission works</h2></div>
+      <p><a href="admissions.html">Requirements, documents and fees</a></p>
+    </div>
+    <ol class="steps">
+      <li><h3>Apply online</h3><p>Fill in the form, upload your passport photo and O'Level result, and pay the &#8358;7,500 form fee.</p></li>
+      <li><h3>Print your slip</h3><p>You get an application number and a slip to bring to screening.</p></li>
+      <li><h3>Screening</h3><p>The college reviews your documents and invites you for screening.</p></li>
+      <li><h3>Admission list</h3><p>If you are offered admission, your provisional letter appears in the student portal.</p></li>
+      <li><h3>Accept and register</h3><p>Pay the acceptance fee in the portal, complete clearance and start lectures.</p></li>
+    </ol>
+  </div>
+</section>
 
-      <div class="mb-8">
-        <h3 class="text-xl font-bold text-gray-900 mb-4 border-b pb-2">Key Program Features</h3>
-        <ul id="modal-features" class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
-          </ul>
-      </div>
-
-      <a id="modal-cta-link" href="#"
-        class="block w-full text-center py-3 px-6 bg-blue-600 text-white font-semibold rounded-lg shadow-lg hover:bg-blue-700 transition duration-150">
-        Enroll Now
-      </a>
+<section class="section">
+  <div class="wrap note">
+    <img src="assets/img/director.webp" alt="Abdulmalik Usaini, Director" width="334" height="300" loading="lazy">
+    <div>
+      <span class="kicker">From the Director</span>
+      <blockquote>Our students learn in a supportive environment, with experienced instructors and a curriculum built around today&rsquo;s health care standards. We train people who are ready to serve in hospitals, laboratories, community health centres and public health organisations.</blockquote>
+      <cite><b>Abdulmalik Usaini</b>, Director</cite>
     </div>
   </div>
+</section>
 
+<section class="section section-white">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">Notices and events</span><h2>College news</h2></div>
+      <p><a href="news.html">All news</a></p>
+    </div>
+    <div class="news-list" data-news="3"><p class="news-empty">Loading news&hellip;</p></div>
+  </div>
+</section>
 
-  <script>
-    // --- 1. CONFIGURATION ---
-    const SUPABASE_URL = 'https://adhbsmbmeigfcieofrkq.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFkaGJzbWJtZWlnZmNpZW9mcmtxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2ODc1ODcsImV4cCI6MjA4MTI2MzU4N30.wpOMUUJ2PcEJbuHHFbG-gUjVoxttnxA5UxZJttChJ1s'; // <--- PASTE KEY HERE
+<section class="section">
+  <div class="wrap">
+    <div class="section-head">
+      <div><span class="kicker">Life at ARRIDA</span><h2>From our ceremonies</h2></div>
+    </div>
+    <div class="gallery">
+      <img src="assets/img/oath-1.webp" alt="Students taking the oath" width="300" height="200" loading="lazy">
+      <img src="assets/img/grads-2.webp" alt="Graduating students" width="300" height="200" loading="lazy">
+      <img src="assets/img/students-1.webp" alt="Students at a college event" width="300" height="200" loading="lazy">
+      <img src="assets/img/gowns-2.webp" alt="Students in academic gowns" width="300" height="200" loading="lazy">
+      <img src="assets/img/oath-3.webp" alt="Students at the oath ceremony" width="300" height="200" loading="lazy">
+      <img src="assets/img/grads-4.webp" alt="Graduating students with staff" width="300" height="200" loading="lazy">
+      <img src="assets/img/gowns-1.webp" alt="Students in academic gowns" width="300" height="200" loading="lazy">
+      <img src="assets/img/grads-1.webp" alt="Graduating students" width="300" height="200" loading="lazy">
+    </div>
+  </div>
+</section>
 
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    document.addEventListener('DOMContentLoaded', () => {
-      initUI();
-      fetchSupabaseNews(); // Fetch news immediately
-    });
-
-    // --- NEWS FETCHING ---
-    async function fetchSupabaseNews() {
-        const feedContainer = document.getElementById('news-feed');
-        
-        try {
-            // Fetch public announcements from Supabase
-            const { data: news, error } = await db
-                .from('announcements')
-                .select('*')
-                .eq('visibility', 'public')
-                .order('date', { ascending: false })
-                .limit(20);
-
-            if (error) throw error;
-
-            if (news && news.length > 0) {
-                renderNews(news);
-            } else {
-                renderDefaultNews();
-            }
-        } catch (err) {
-            console.error("News fetch error:", err);
-            renderDefaultNews();
-        }
-    }
-
-    function renderDefaultNews() {
-        const feedContainer = document.getElementById('news-feed');
-        feedContainer.innerHTML = `
-            <div class="col-span-full bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center">
-                <div class="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
-                    <i class="fas fa-newspaper text-3xl text-blue-500"></i>
-                </div>
-                <h3 class="text-xl font-bold text-gray-900">Welcome to ACHSTS</h3>
-                <p class="text-gray-600 mt-2">Check back soon for the latest news and announcements.</p>
-            </div>
-        `;
-    }
-
-    function renderNews(posts) {
-        const feedContainer = document.getElementById('news-feed');
-        let html = '';
-        
-        posts.forEach(post => {
-            const date = new Date(post.date).toLocaleDateString();
-            
-            // Note: Public View is Read-Only for Likes/Comments to keep homepage fast
-            // Students can interact when logged into dashboard
-            
-            html += `
-            <div class="bg-white rounded-xl shadow-lg overflow-hidden flex flex-col hover:shadow-xl transition duration-300 border border-gray-100">
-                <div class="p-6 flex flex-col flex-grow">
-                    <div class="flex items-center mb-3">
-                        <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-bold text-xs mr-2">
-                            AD
-                        </div>
-                        <div>
-                            <h4 class="text-sm font-bold text-gray-900">Admin</h4>
-                            <p class="text-xs text-gray-500">${date}</p>
-                        </div>
-                    </div>
-                    <h4 class="news-title text-xl font-bold text-gray-900 mb-2">${post.title}</h4>
-                    <p class="news-body text-gray-600 flex-grow mb-4 whitespace-pre-line">${post.content}</p>
-                    
-                    <div class="mt-auto pt-4 border-t border-gray-100 text-xs text-gray-400 italic flex justify-between">
-                        <span><i class="fas fa-globe mr-1"></i> Public Announcement</span>
-                    </div>
-                </div>
-            </div>
-            `;
-        });
-        feedContainer.innerHTML = html;
-    }
-
-    // --- UI Logic (Your Original Functions) ---
-    function initUI() {
-        const navbar = document.querySelector('.navbar');
-        const openMenuBtn = document.getElementById('menu-open-button');
-        const closeMenuBtn = document.getElementById('menu-close-button');
-        const mobileMenu = document.getElementById('mobile-menu');
-        const navLinks = document.querySelectorAll('.nav-link, #mobile-menu a');
-        const galleryItems = document.querySelectorAll('.gallery-item');
-        const lightbox = document.getElementById('lightbox');
-        const lightboxImage = document.getElementById('lightbox-image');
-        const lightboxCloseBtn = document.querySelector('#lightbox .modal-close');
-        
-        const courseModal = document.getElementById('course-modal');
-        const modalCloseBtn = document.getElementById('course-modal-close');
-        const modalIcon = document.getElementById('modal-icon');
-        const modalTitle = document.getElementById('modal-title');
-        const modalLevel = document.getElementById('modal-level');
-        const modalDescription = document.getElementById('modal-description');
-        const modalDuration = document.getElementById('modal-duration');
-        const modalLevelFull = document.getElementById('modal-level-full');
-        const modalFeatures = document.getElementById('modal-features');
-        const modalCtaLink = document.getElementById('modal-cta-link');
-        const teamContainer = document.getElementById('team-container');
-
-        const courses = [
-            { icon: 'fas fa-shield-virus', title: 'Community Health', description: 'Primary healthcare delivery and disease control.', color: 'text-blue-600', duration: '2 Years', level: 'National Diploma (ND)', features: ['Primary Healthcare', 'Immunization', 'Disease Surveillance', 'Health Education'], ctaLink: 'form.html?course=CommunityHealth' },
-            { icon: 'fas fa-vial-circle-check', title: 'Medical Laboratory Science', description: 'Clinical laboratory testing and diagnostics.', color: 'text-emerald-600', duration: '3 Years', level: 'Higher National Diploma (HND)', features: ['Clinical Chemistry', 'Hematology', 'Microbiology', 'Histopathology'], ctaLink: 'form.html?course=MedicalLabScience' },
-            { icon: 'fas fa-leaf', title: 'Environmental Health', description: 'Environmental factors affecting human health.', color: 'text-red-500', duration: '2 Years', level: 'National Diploma (ND)', features: ['Water Quality', 'Food Safety', 'Vector Control', 'Occupational Health'], ctaLink: 'form.html?course=EnvironmentalHealth' },
-            { icon: 'fas fa-chart-line', title: 'Public Health', description: 'Community health education and policy.', color: 'text-blue-500', duration: '18 Months', level: 'Professional Certificate', features: ['Epidemiology', 'Health Policy', 'Biostatistics', 'Global Health'], ctaLink: 'form.html?course=PublicHealth' }
-        ];
-
-        const teachers = [
-            { name: 'Aminu Ibrahim', role: 'Lecturer', initials: 'AI', bgColor: '3b82f6', borderColor: 'blue-100', roleColor: 'blue-600', email: 'lecaminu.arrida@gmail.com', whatsapp: '2348011112222' },
-            { name: 'Suleiman Shaibu', role: 'Registrar', initials: 'SS', bgColor: '10b981', borderColor: 'emerald-100', roleColor: 'emerald-600', email: 'regsuleiman.arrida@gmail.com', whatsapp: '2348033334444' },
-            { name: 'Vivian Odiali', role: 'Provost', initials: 'VO', bgColor: 'f59e0b', borderColor: 'yellow-100', roleColor: 'yellow-600', email: 'provodiali.arrida@gmail.com', whatsapp: '2348055556666' },
-            { name: 'Nura Nasiru', role: 'HOD Public Health', initials: 'NN', bgColor: 'ef4444', borderColor: 'red-100', roleColor: 'red-600', email: 'hodnura.arrida@gmail.com', whatsapp: '2348077778888' },
-            { name: 'Demmile Stephanie', role: 'Lecturer', initials: 'DS', bgColor: '3b82f6', borderColor: 'blue-100', roleColor: 'blue-600', email: 'lecdammile.arrida@gmail.com', whatsapp: '2348011112222' }
-        ];
-
-        function renderCourses() {
-            const container = document.getElementById('courses-container');
-            if (!container) return;
-            let html = '';
-            courses.forEach((course, index) => {
-            html += `
-                <div class="course-card bg-white p-6 rounded-xl shadow-lg border-t-4 ${course.color.replace('text', 'border')} flex flex-col hover:shadow-2xl transition duration-300 transform hover:-translate-y-1 cursor-pointer" data-course-index="${index}">
-                <div class="flex-grow">
-                    <i class="${course.icon} text-5xl ${course.color} mb-4"></i>
-                    <h4 class="text-2xl font-bold text-gray-900 mb-2">${course.title}</h4>
-                    <p class="text-gray-500 mb-4 line-clamp-3">${course.description}</p>
-                </div>
-                <p class="text-sm font-semibold text-blue-600 mt-4 flex items-center justify-end">View Details & Apply <i class="fas fa-arrow-right ml-2 text-sm"></i></p>
-                </div>
-            `;
-            });
-            container.innerHTML = html;
-            document.querySelectorAll('.course-card').forEach(card => {
-                card.addEventListener('click', () => { showCourseDetails(card.getAttribute('data-course-index')); });
-            });
-        }
-
-        function renderTeachers() {
-            if (!teamContainer) return;
-            let html = '';
-            teachers.forEach(teacher => {
-                html += `
-                    <div class="bg-white rounded-xl shadow-lg p-6 text-center transform hover:shadow-xl transition duration-300">
-                        <img src="https://placehold.co/100x100/${teacher.bgColor}/ffffff?text=${teacher.initials}" class="w-24 h-24 rounded-full mx-auto object-cover mb-4 border-4 border-${teacher.borderColor} transition duration-300 hover:scale-105" onerror="this.onerror=null; this.src='https://placehold.co/100x100/${teacher.bgColor}/ffffff?text=${teacher.initials}';">
-                        <h4 class="font-semibold text-gray-900 text-lg">${teacher.name}</h4>
-                        <p class="text-sm text-${teacher.roleColor} mb-3">${teacher.role}</p>
-                        <div class="flex justify-center space-x-3">
-                            <a href="mailto:${teacher.email}" class="text-gray-400 hover:text-indigo-500 transition"><i class="fas fa-envelope text-xl"></i></a>
-                            <a href="https://wa.me/${teacher.whatsapp}" class="text-gray-400 hover:text-green-500 transition" target="_blank"><i class="fa-brands fa-whatsapp text-xl"></i></a>
-                        </div>
-                    </div>`;
-            });
-            teamContainer.innerHTML = html;
-        }
-
-        function showCourseDetails(index) {
-            const course = courses[index];
-            if (!course) return;
-            modalIcon.className = `${course.icon} text-6xl mb-4 ${course.color}`;
-            modalTitle.textContent = course.title;
-            modalLevel.textContent = course.level;
-            modalDescription.textContent = course.description;
-            modalDuration.textContent = course.duration;
-            modalLevelFull.textContent = course.level;
-            modalCtaLink.href = course.ctaLink;
-            modalCtaLink.textContent = `Apply Now for ${course.title}`;
-            modalFeatures.innerHTML = course.features.map(f => `<li class="flex items-start text-gray-700"><i class="fas fa-check-circle text-emerald-500 mr-2 mt-1 flex-shrink-0"></i> <span>${f}</span></li>`).join('');
-            courseModal.style.display = 'flex';
-        }
-
-        renderCourses();
-        renderTeachers();
-
-        modalCloseBtn.addEventListener('click', () => courseModal.style.display = 'none');
-        courseModal.addEventListener('click', (e) => { if (e.target === courseModal) courseModal.style.display = 'none'; });
-        window.addEventListener('scroll', () => { if (window.scrollY > 50) navbar.classList.add('shadow-xl', 'bg-opacity-95'); else navbar.classList.remove('shadow-xl', 'bg-opacity-95'); });
-        navLinks.forEach(link => { link.addEventListener('click', function (e) { const href = this.getAttribute('href'); if (href && href.startsWith('#')) { e.preventDefault(); const target = document.querySelector(href); if (target) { target.scrollIntoView({ behavior: 'smooth' }); if (mobileMenu.classList.contains('active')) toggleMobileMenu(); } } }); });
-        function toggleMobileMenu() { mobileMenu.classList.toggle('hidden-on-mobile'); mobileMenu.classList.toggle('active'); }
-        openMenuBtn.addEventListener('click', toggleMobileMenu);
-        closeMenuBtn.addEventListener('click', toggleMobileMenu);
-        galleryItems.forEach(item => { item.addEventListener('click', () => { lightboxImage.src = item.querySelector('.gallery-img').src; lightboxImage.alt = item.querySelector('.gallery-img').alt; lightbox.style.display = 'flex'; }); });
-        lightboxCloseBtn.addEventListener('click', () => lightbox.style.display = 'none');
-        lightbox.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.style.display = 'none'; });
-    }
-  </script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js');
-    }
-  </script>
+<section class="section-tight section-white">
+  <div class="wrap split">
+    <div>
+      <h2>Questions before you apply?</h2>
+      <p class="lede">Call the admissions office or send a message. We reply during office hours.</p>
+    </div>
+    <div>
+      <p><b>Phone:</b> <a href="tel:+2348038578902">0803 857 8902</a>, <a href="tel:+2348028267789">0802 826 7789</a><br>
+      <b>Email:</b> <a href="mailto:arridainfo@gmail.com">arridainfo@gmail.com</a><br>
+      <b>Address:</b> Bakin Iku, Kaduna Road, Suleja, Niger State</p>
+      <a class="btn btn-line" href="contact.html">Send a message</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>ARRIDA College</h4>
+        <p>ARRIDA College of Health Science Technology<br>Bakin Iku, Kaduna Road, Suleja, Niger State</p>
+        <p>Office hours: Monday to Friday, 7:00 AM to 6:00 PM</p>
+      </div>
+      <div>
+        <h4>Study</h4>
+        <ul>
+          <li><a href="programmes.html">Programmes</a></li>
+          <li><a href="admissions.html">How to apply</a></li>
+          <li><a href="form.html">Application form</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Students</h4>
+        <ul>
+          <li><a href="student_dashboard.html">Student portal</a></li>
+          <li><a href="check_result.html">Check exam result</a></li>
+          <li><a href="prenational.html">Pre-National exam</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="tel:+2348038578902">0803 857 8902</a></li>
+          <li><a href="tel:+2348028267789">0802 826 7789</a></li>
+          <li><a href="mailto:arridainfo@gmail.com">arridainfo@gmail.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-base">
+      <span>&copy; <span data-year>2026</span> ARRIDA College of Health Science Technology, Suleja</span>
+      <span>Website by <a href="https://skynex.com.ng" rel="noopener">Skynex Solutions Limited</a></span>
+    </div>
+  </div>
+</footer>
+<script src="assets/js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="assets/js/site.js"></script>
 </body>
 </html>
-
-
-

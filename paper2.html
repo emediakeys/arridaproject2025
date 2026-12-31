@@ -760,19 +760,9 @@
   D. Epidermis 
 `;
 
-        // THE AI ANSWER KEY (PAPER II)
-        const aiAnswerKey = [
-            "B", "D", "B", "D", "B", "A", "A", "B", "A", "C",
-            "A", "C", "B", "A", "D", "B", "D", "D", "A", "B",
-            "A", "D", "B", "C", "B", "A", "C", "A", "C", "A",
-            "A", "D", "B", "B", "B", "C", "C", "B", "D", "A",
-            "A", "D", "B", "A", "A", "D", "C", "B", "C", "C",
-            "A", "D", "C", "C", "D", "A", "B", "B", "A", "D",
-            "D", "B", "D", "D", "D", "B", "D", "B", "A", "B",
-            "D", "A", "D", "A", "D", "C", "B", "C", "D", "D",
-            "A", "C", "A", "B", "C", "A", "B", "D", "A", "A",
-            "A", "B", "B", "B", "B", "D", "A", "C", "D", "D"
-        ];
+        // The answer key is not in this page any more. Marking happens on the
+        // server (submit_paper in the database), so nobody can read the answers.
+
 
         /* --- UI HELPERS --- */
         window.toggleAuthView = (v) => {
@@ -834,8 +824,8 @@
             const matric = document.getElementById('regMatric').value.trim();
 
             if (email) {
-                const { data } = await dbClient.from('students').select('email').eq('email', email).maybeSingle();
-                isEmailUnique = !data;
+                const { data } = await dbClient.rpc('check_registration', { p_email: email, p_admission_no: '' });
+                isEmailUnique = !(data && data[0] && data[0].email_taken);
                 document.getElementById('emailWarnText').textContent = isEmailUnique ? "" : "This Email is already registered.";
             } else {
                 isEmailUnique = true;
@@ -843,8 +833,8 @@
             }
 
             if (matric) {
-                const { data } = await dbClient.from('students').select('admission_no').eq('admission_no', matric).maybeSingle();
-                isMatricUnique = !data;
+                const { data } = await dbClient.rpc('check_registration', { p_email: '', p_admission_no: matric });
+                isMatricUnique = !(data && data[0] && data[0].admission_no_taken);
                 document.getElementById('matricWarnText').textContent = isMatricUnique ? "" : "This Matric No is already registered.";
             } else {
                 isMatricUnique = true;
@@ -881,7 +871,7 @@
                     const m = l.match(/^([A-D])\.\s*(.*)/i);
                     if (m) opts[m[1].toUpperCase()] = m[2];
                 });
-                return { question: lines[0].replace(/^\d+\.\s*/, ''), options: opts, ans: aiAnswerKey[i] || "A" };
+                return { question: lines[0].replace(/^\d+\.\s*/, ''), options: opts };
             });
         }
 
@@ -965,8 +955,6 @@
 
         window.executeDatabaseSubmission = async () => {
             clearInterval(timerInterval);
-            let score = 0;
-            parsedExamQuestions.forEach((q, i) => { if(studentAnswers[i] === q.ans) score++; });
             
             document.getElementById('examContentArea').innerHTML = `
                 <div class="text-center py-20 flex flex-col items-center">
@@ -975,13 +963,10 @@
                 </div>
             `;
 
-            const { error } = await dbClient.from('results').insert({ 
-                user_id: currentUserId, 
-                admission_no: currentStudentData.admission_no, 
-                score: score, 
-                total_questions: parsedExamQuestions.length,
-                paper_type: 'Paper II' 
-            });
+            // Send the choices (question number from 1 -> letter). The server marks them.
+            const answers = {};
+            Object.keys(studentAnswers).forEach(i => { answers[String(Number(i) + 1)] = studentAnswers[i]; });
+            const { error } = await dbClient.rpc('submit_paper', { p_paper: 'Paper II', p_answers: answers });
             
             if(error) return window.showToast("Error saving results. Please contact an administrator.", true);
             
@@ -1089,7 +1074,7 @@
                     
                     currentUserId = data.user.id;
 
-                    const { data: existingResult } = await dbClient.from('results').select('id').eq('user_id', currentUserId).eq('paper_type', 'Paper II').maybeSingle();
+                    const { data: existingResult } = await dbClient.rpc('has_sat_paper', { p_paper: 'Paper II' });
                     if (existingResult) {
                         await dbClient.auth.signOut(); 
                         throw new Error("Access Denied: You have already submitted Paper II.");

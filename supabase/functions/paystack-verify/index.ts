@@ -1,54 +1,53 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+// Records an acceptance or tuition payment from the student portal.
+//
+// Before: trusted the admission number and amount sent by the browser, did not
+// check the amount, and accepted the same reference twice.
+// Now: works out the student from their sign-in, checks the amount and email
+// with Paystack, refuses a reference already used, and updates the student's
+// paid flags.
+import { adminClient, callerFrom, cors, json, verifyPaystack } from "../_shared/paystack.ts";
 
-serve(async (req) => {
-  // 1. Handle CORS (So your website can call this)
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    }})
-  }
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const { reference, admNo, amount, feeType } = await req.json()
-    
-    // 2. Verify with Paystack
-    const paystackRes = await fetch(`https://api.paystack.co/transaction/verify/${reference}`, {
-      headers: { Authorization: `Bearer ${Deno.env.get('PAYSTACK_SECRET_KEY')}` }
-    })
-    const paystackData = await paystackRes.json()
+    const user = await callerFrom(req);
+    if (!user) return json({ error: "Please sign in again." }, 401);
 
-    if (paystackData.data.status !== 'success') {
-      throw new Error("Payment failed at Paystack")
+    const { reference, feeType } = await req.json();
+    if (feeType !== "Acceptance" && feeType !== "Tuition") {
+      return json({ error: "This payment type is paid from the application form." }, 400);
     }
 
-    // 3. Save to Supabase
-    // We use the Service Role Key here to bypass RLS (since we are the admin server)
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    )
+    const db = adminClient();
+    const { data: student } = await db.from("students")
+      .select("admission_no, email").eq("user_id", user.id).maybeSingle();
+    if (!student) return json({ error: "No student record for this account." }, 404);
 
-    const { error } = await supabase.from('payments').insert({
-      reference: reference,
-      admission_no: admNo,
-      amount: amount,
+    const { data: used } = await db.from("payments")
+      .select("reference, admission_no").eq("reference", reference).maybeSingle();
+    if (used) {
+      if (used.admission_no === student.admission_no) return json({ status: "already_recorded" });
+      return json({ error: "This payment reference has already been used." }, 409);
+    }
+
+    const { amountNaira } = await verifyPaystack(reference, feeType, student.email ?? user.email ?? "");
+
+    const { error } = await db.from("payments").insert({
+      reference,
+      admission_no: student.admission_no,
+      amount: amountNaira,
       fee_type: feeType,
-      status: 'Success',
-      date: new Date()
-    })
+      status: "Success",
+    });
+    if (error) throw error;
 
-    if (error) throw error
+    const flag = feeType === "Acceptance" ? { has_paid_acceptance: true } : { has_paid_tuition: true };
+    await db.from("students").update(flag).eq("admission_no", student.admission_no);
 
-    return new Response(JSON.stringify({ status: 'success' }), {
-      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
-    })
-
-  } catch (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
-    })
+    return json({ status: "success" });
+  } catch (e) {
+    return json({ error: (e as Error).message }, 400);
   }
-})
+});

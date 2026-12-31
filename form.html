@@ -1,616 +1,208 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Admission Portal</title>
-
-    <link rel="icon" type="image/png" sizes="32x32" href="icon.jpg">
-    <link rel="icon" type="image/png" sizes="16x16" href="icon.jpg">
-    <link rel="apple-touch-icon" href="icon.jpg">
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://js.paystack.co/v1/inline.js"></script>
-
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
-        
-        /* Step Animations */
-        .step-panel { display: none; opacity: 0; }
-        .step-panel.active { display: block; animation: fadeInRight 0.4s ease-out forwards; }
-        @keyframes fadeInRight { 
-            from { opacity: 0; transform: translateX(15px); } 
-            to { opacity: 1; transform: translateX(0); } 
-        }
-
-        /* --- BULLETPROOF PURE CSS FOR INPUTS --- */
-        .form-input { 
-            display: block;
-            width: 100%;
-            margin-top: 0.375rem;
-            background-color: #ffffff;
-            border: 2px solid #cbd5e1; /* Clear, visible slate-300 border */
-            color: #0f172a;
-            border-radius: 0.75rem;
-            padding: 0.875rem 1rem;
-            font-size: 0.875rem;
-            line-height: 1.25rem;
-            transition: all 0.2s ease;
-            outline: none;
-            box-sizing: border-box;
-        }
-        .form-input:hover {
-            border-color: #94a3b8; /* Darkens on hover */
-        }
-        .form-input:focus { 
-            border-color: #2563eb; 
-            background-color: #ffffff;
-            box-shadow: 0 0 0 4px rgba(37,99,235,0.15); 
-        }
-        .form-input.error { 
-            border-color: #ef4444 !important; 
-            background-color: #fef2f2 !important; 
-            box-shadow: 0 0 0 4px rgba(239,68,68,0.15) !important;
-        }
-
-        /* Stepper Styles - Pure CSS */
-        .step-dot { 
-            width: 2.5rem; height: 2.5rem; border-radius: 9999px; 
-            display: flex; align-items: center; justify-content: center; 
-            font-weight: 700; font-size: 0.875rem; transition: all 0.5s; 
-            z-index: 10; border: 2px solid; position: relative;
-        }
-        .step-dot.active { 
-            background-color: #2563eb; color: #ffffff; border-color: #2563eb; 
-            box-shadow: 0 10px 15px -3px rgba(37,99,235,0.3); 
-            transform: scale(1.1); box-shadow: 0 0 0 4px #eff6ff;
-        }
-        .step-dot.completed { background-color: #10b981; color: #ffffff; border-color: #10b981; }
-        .step-dot.pending { background-color: #ffffff; color: #94a3b8; border-color: #e2e8f0; }
-
-        .modal-overlay { background-color: rgba(15, 23, 42, 0.7); backdrop-filter: blur(8px); z-index: 50; }
-        @media print { .print-hidden { display: none !important; } }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application form | ARRIDA College of Health Science Technology</title>
+<meta name="description" content="Apply online to ARRIDA College of Health Science Technology, Suleja.">
+<meta name="theme-color" content="#0f3a1d">
+<meta property="og:title" content="Application form | ARRIDA College of Health Science Technology">
+<meta property="og:description" content="Apply online to ARRIDA College of Health Science Technology, Suleja.">
+<meta property="og:image" content="assets/img/grads-2.webp">
+<link rel="icon" href="icon.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
 </head>
-<body class="min-h-screen py-8 px-4 sm:px-6 flex items-center justify-center text-slate-800">
-
-<div class="max-w-4xl w-full mx-auto bg-white rounded-[2rem] shadow-2xl shadow-slate-200/50 overflow-hidden relative border border-slate-200">
-    
-    <a href="index.html" class="absolute top-5 right-5 z-40 bg-white/20 backdrop-blur-md border border-white/30 text-white hover:bg-white hover:text-red-600 px-4 py-2 rounded-full text-xs font-bold transition-all shadow-sm flex items-center gap-2 print-hidden">
-        <i class="fas fa-times"></i> Close
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="topbar">
+  <div class="wrap">
+    <ul>
+      <li><a href="tel:+2348038578902">0803 857 8902</a></li>
+      <li class="hide-sm"><a href="tel:+2348028267789">0802 826 7789</a></li>
+      <li class="hide-sm"><a href="mailto:arridainfo@gmail.com">arridainfo@gmail.com</a></li>
+    </ul>
+    <ul>
+      <li><a href="student_dashboard.html">Student portal</a></li>
+      <li><a href="check_result.html">Exam results</a></li>
+      <li class="hide-sm"><a href="admin_portal.html">Staff login</a></li>
+    </ul>
+  </div>
+</div>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <img src="assets/img/logo.webp" alt="" width="46" height="46">
+      <span><strong>ARRIDA College of Health<br>Science Technology</strong><span>Suleja, Niger State</span></span>
     </a>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav id="site-nav" class="nav" aria-label="Main">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="programmes.html">Programmes</a>
+      <a href="admissions.html">Admissions</a>
+      <a href="news.html">News</a>
+      <a href="contact.html">Contact</a>
+      <a class="btn" href="form.html">Apply</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
 
-    <header class="bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 p-10 text-center text-white print-hidden relative overflow-hidden">
-        <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4xKSIvPjwvc3ZnPg==')] opacity-30"></div>
-        <div class="relative z-10">
-            <div class="w-16 h-16 bg-white/10 backdrop-blur-sm rounded-2xl flex items-center justify-center mx-auto mb-4 border border-white/20">
-                <i class="fas fa-university text-3xl text-blue-100"></i>
-            </div>
-            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Student Application</h1>
-            <p class="text-blue-200 text-sm mt-2 font-medium">Complete your registration for the 2026 Academic Session</p>
+<section class="page-head">
+  <div class="wrap">
+    <div class="crumbs"><a href="index.html">Home</a> / <a href="admissions.html">Admissions</a> / Application form</div>
+    <h1>Application form</h1>
+    <p class="lede">Four short parts. Your answers stay on this page until you pay and submit at the end.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap split split-wide">
+    <form id="apply" class="panel" novalidate>
+      <ol class="apply-steps" aria-label="Form progress">
+        <li class="on">About you</li><li>Contact and login</li><li>Programme and documents</li><li>Check and pay</li>
+      </ol>
+
+      <fieldset class="part" data-part="1">
+        <legend class="visually-hidden">About you</legend>
+        <div class="field passport">
+          <span class="label">Passport photograph</span>
+          <label class="passport-box" for="passport"><img id="passport-preview" alt="" hidden><span id="passport-hint">Choose a photo</span></label>
+          <input id="passport" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" required>
+          <span class="hint">A clear photo of your face on a plain background.</span>
+          <span class="err">Add your passport photograph.</span>
         </div>
-    </header>
-
-    <div class="px-6 sm:px-12 pt-8 pb-2 print-hidden">
-        <div class="relative flex justify-between items-center max-w-2xl mx-auto">
-            <div class="absolute top-1/2 left-0 w-full h-1.5 bg-slate-200 -z-0 rounded-full"></div>
-            <div id="progressLine" class="absolute top-1/2 left-0 h-1.5 bg-blue-600 -z-0 rounded-full transition-all duration-700 ease-in-out" style="width: 0%"></div>
-
-            <div class="flex flex-col items-center gap-3">
-                <div class="step-dot active" id="dot-1">1</div>
-                <span class="text-[11px] font-bold text-blue-700 tracking-wider uppercase">Biodata</span>
-            </div>
-            <div class="flex flex-col items-center gap-3">
-                <div class="step-dot pending" id="dot-2">2</div>
-                <span class="text-[11px] font-bold text-slate-500 tracking-wider uppercase">Contact</span>
-            </div>
-            <div class="flex flex-col items-center gap-3">
-                <div class="step-dot pending" id="dot-3">3</div>
-                <span class="text-[11px] font-bold text-slate-500 tracking-wider uppercase">Documents</span>
-            </div>
-            <div class="flex flex-col items-center gap-3">
-                <div class="step-dot pending" id="dot-4">4</div>
-                <span class="text-[11px] font-bold text-slate-500 tracking-wider uppercase">Payment</span>
-            </div>
+        <div class="row-2">
+          <div class="field"><label for="firstName">First name</label><input id="firstName" name="firstName" required maxlength="80" autocomplete="given-name"><span class="err">Enter your first name.</span></div>
+          <div class="field"><label for="lastName">Surname</label><input id="lastName" name="lastName" required maxlength="80" autocomplete="family-name"><span class="err">Enter your surname.</span></div>
         </div>
-    </div>
-
-    <div class="p-6 sm:p-12">
-        <form id="admissionForm">
-            
-            <div id="step-1" class="step-panel active">
-                <div class="mb-8">
-                    <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fas fa-user"></i></div>
-                        Personal Biodata
-                    </h3>
-                    <p class="text-slate-500 text-sm mt-1 ml-13">Enter your details exactly as they appear on your official documents.</p>
-                </div>
-                
-                <div class="mb-8 bg-slate-50 border-2 border-slate-200 rounded-2xl p-6 flex flex-col md:flex-row gap-6 items-center shadow-sm">
-                    <div class="relative group cursor-pointer">
-                        <div class="w-32 h-32 rounded-full border-4 border-white shadow-lg flex items-center justify-center bg-slate-200 overflow-hidden ring-4 ring-slate-100 transition-all group-hover:ring-blue-100 group-hover:bg-slate-300" id="passportBox" onclick="document.getElementById('passport').click()">
-                            <img id="passportPreview" src="" class="w-full h-full object-cover hidden">
-                            <i class="fas fa-camera text-slate-500 text-3xl group-hover:scale-110 transition-transform" id="cameraIcon"></i>
-                        </div>
-                        <input type="file" id="passport" accept="image/*" class="hidden">
-                        <div class="absolute bottom-1 right-1 bg-blue-600 text-white w-9 h-9 rounded-full shadow-lg flex items-center justify-center border-2 border-white pointer-events-none">
-                            <i class="fas fa-plus text-sm"></i>
-                        </div>
-                    </div>
-                    <div class="flex-1 w-full text-center md:text-left">
-                        <p class="text-base font-bold text-slate-800">Upload Passport Photo <span class="text-red-500">*</span></p>
-                        <p class="text-sm text-slate-600 mt-1">Recent color passport photograph. Ensure your face is clearly visible with a plain background.</p>
-                        <p class="text-xs font-bold text-blue-700 mt-2 bg-blue-100 inline-block px-3 py-1.5 rounded-full border border-blue-200">JPG or PNG, Max 2MB</p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">First Name <span class="text-red-500">*</span></label>
-                        <input type="text" id="firstName" name="firstName" required class="form-input" placeholder="e.g. John">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">Last Name <span class="text-red-500">*</span></label>
-                        <input type="text" id="lastName" name="lastName" required class="form-input" placeholder="e.g. Doe">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">Date of Birth <span class="text-red-500">*</span></label>
-                        <input type="date" id="dob" name="dob" required class="form-input">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">Gender <span class="text-red-500">*</span></label>
-                        <select id="gender" name="gender" required class="form-input appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748b%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:0.8rem_auto] bg-[position:right_1.2rem_center] bg-no-repeat pr-10 cursor-pointer">
-                            <option value="">Select gender...</option>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <div id="step-2" class="step-panel">
-                <div class="mb-8">
-                    <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fas fa-map-marker-alt"></i></div>
-                        Contact & Account
-                    </h3>
-                    <p class="text-slate-500 text-sm mt-1 ml-13">Where can we reach you, and how will you log in?</p>
-                </div>
-                
-                <div class="mb-6">
-                    <label class="block text-sm font-bold text-slate-700 mb-1">Home Address <span class="text-red-500">*</span></label>
-                    <textarea id="address" name="address" rows="3" required class="form-input resize-none" placeholder="Enter your full residential address..."></textarea>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">Email Address <span class="text-red-500">*</span></label>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none mt-1.5">
-                                <i class="fas fa-envelope text-slate-400"></i>
-                            </div>
-                            <input type="email" id="email" name="email" required class="form-input pl-11" placeholder="example@email.com">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1">Create Dashboard Password <span class="text-red-500">*</span></label>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none mt-1.5">
-                                <i class="fas fa-lock text-slate-400"></i>
-                            </div>
-                            <input type="password" id="password" name="password" required class="form-input pl-11" placeholder="Min. 6 characters">
-                        </div>
-                        <p class="text-xs text-slate-600 mt-2 font-medium bg-slate-100 p-2 rounded-lg border border-slate-200"><i class="fas fa-info-circle mr-1 text-blue-600"></i> You will use this email and password to check your admission status.</p>
-                    </div>
-                </div>
-            </div>
-
-            <div id="step-3" class="step-panel">
-                <div class="mb-8">
-                    <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fas fa-graduation-cap"></i></div>
-                        Academic Profile
-                    </h3>
-                    <p class="text-slate-500 text-sm mt-1 ml-13">Select your desired course and provide your academic records.</p>
-                </div>
-
-                <div class="mb-8 p-6 bg-blue-50 border-2 border-blue-200 rounded-2xl">
-                    <label class="block text-sm font-bold text-blue-900 mb-2">Program of Choice <span class="text-red-500">*</span></label>
-                    <select name="course" id="course" required class="form-input border-blue-300 text-blue-900 font-bold appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%231e3a8a%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-[length:0.8rem_auto] bg-[position:right_1.2rem_center] bg-no-repeat pr-10 cursor-pointer">
-                        <option value="">-- Select Course --</option>
-                        <option value="Community Health Extension Workers">Community Health Extension Workers</option>
-                        <option value="Public Health">Public Health</option>
-                        <option value="Pharmacy Technician">Pharmacy Technician</option>
-                        <option value="Medical Laboratory Technician">Medical Laboratory Technician</option>
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-                    <div class="relative border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-blue-50 hover:border-blue-400 transition-all rounded-2xl p-6 text-center group cursor-pointer">
-                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 border border-slate-200 shadow-sm text-blue-600 group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all">
-                            <i class="fas fa-file-pdf text-xl"></i>
-                        </div>
-                        <label class="block text-sm font-bold text-slate-800 mb-1 cursor-pointer after:absolute after:inset-0">Birth Certificate <span class="text-red-500">*</span></label>
-                        <p class="text-xs text-slate-500 mb-4">Upload clear PDF or Image</p>
-                        <input type="file" id="birthCert" accept=".pdf, image/*" required class="text-xs w-full relative z-10 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300 cursor-pointer transition-colors">
-                    </div>
-                    
-                    <div class="relative border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-blue-50 hover:border-blue-400 transition-all rounded-2xl p-6 text-center group cursor-pointer">
-                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 border border-slate-200 shadow-sm text-blue-600 group-hover:scale-110 group-hover:bg-blue-600 group-hover:text-white transition-all">
-                            <i class="fas fa-certificate text-xl"></i>
-                        </div>
-                        <label class="block text-sm font-bold text-slate-800 mb-1 cursor-pointer after:absolute after:inset-0">O'Level Result <span class="text-red-500">*</span></label>
-                        <p class="text-xs text-slate-500 mb-4">WAEC / NECO / NABTEB</p>
-                        <input type="file" id="olevel" accept=".pdf, image/*" required class="text-xs w-full relative z-10 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300 cursor-pointer transition-colors">
-                    </div>
-                </div>
-
-                <div class="space-y-6 border-t-2 border-slate-100 pt-8 mt-4">
-                    <h4 class="text-sm font-extrabold text-slate-800 uppercase tracking-wider bg-slate-100 inline-block px-4 py-2 rounded-lg">Next of Kin & Background</h4>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
-                        <div>
-                            <label class="block text-sm font-bold text-slate-700 mb-1">NOK Name <span class="text-red-500">*</span></label>
-                            <input type="text" name="nokName" class="form-input" required placeholder="Full Name">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-slate-700 mb-1">NOK Phone <span class="text-red-500">*</span></label>
-                            <input type="tel" name="nokPhone" class="form-input" required placeholder="Phone Number">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-slate-700 mb-1">Financial Sponsor <span class="text-red-500">*</span></label>
-                            <input type="text" name="sponsor" class="form-input" required placeholder="Who pays the fees?">
-                        </div>
-                        <div>
-                            <label class="block text-sm font-bold text-slate-700 mb-1">Previous School <span class="text-red-500">*</span></label>
-                            <input type="text" name="prevSchool" class="form-input" required placeholder="Last school attended">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div id="step-4" class="step-panel">
-                <div class="text-center max-w-md mx-auto mt-4">
-                    <div class="py-10 px-6 bg-white rounded-3xl border-2 border-slate-200 shadow-xl relative overflow-hidden">
-                        
-                        <div class="absolute -top-10 -right-10 w-32 h-32 bg-yellow-50 rounded-full blur-2xl"></div>
-                        <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-blue-50 rounded-full blur-2xl"></div>
-
-                        <div class="relative z-10">
-                            <div class="w-20 h-20 bg-gradient-to-br from-yellow-400 to-amber-500 rounded-full flex items-center justify-center mx-auto mb-5 text-white text-3xl shadow-lg shadow-yellow-200 border-4 border-white">
-                                <i class="fas fa-wallet"></i>
-                            </div>
-                            <h3 class="text-2xl font-extrabold text-slate-800 mb-2">Application Fee</h3>
-                            <p class="text-sm text-slate-600 mb-6 font-medium px-4">Secure your spot by completing the non-refundable application fee payment.</p>
-                            
-                            <div class="bg-slate-50 rounded-2xl py-6 mb-8 border-2 border-slate-200">
-                                <p class="text-5xl font-black text-blue-900 tracking-tight">₦7,500<span class="text-xl font-bold text-slate-400">.00</span></p>
-                            </div>
-                            
-                            <button type="button" id="payBtn" class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-200 transition-all transform hover:-translate-y-1 active:scale-95 flex justify-center items-center gap-2 text-lg border-2 border-emerald-700">
-                                <i class="fas fa-lock"></i> Pay Securely Now
-                            </button>
-                            
-                            <div id="payment-status" class="mt-6 p-4 bg-emerald-50 rounded-xl border-2 border-emerald-200 hidden">
-                                <p class="text-emerald-700 font-extrabold flex items-center justify-center gap-2 text-lg">
-                                    <i class="fas fa-check-circle text-2xl"></i> Payment Verified
-                                </p>
-                                <p class="text-sm font-medium text-emerald-600 mt-1">You may now submit your application.</p>
-                            </div>
-                            
-                            <div class="mt-8 flex items-center justify-center gap-5 opacity-60">
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Mastercard-logo.png/1200px-Mastercard-logo.png" class="h-6 object-contain grayscale hover:grayscale-0 transition-all" alt="Mastercard">
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Visa_Inc._logo.svg/2560px-Visa_Inc._logo.svg.png" class="h-4 object-contain grayscale hover:grayscale-0 transition-all" alt="Visa">
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="mt-10 pt-6 border-t-2 border-slate-200 flex justify-between items-center print-hidden">
-                <button type="button" id="prevBtn" class="px-6 py-3.5 rounded-xl border-2 border-slate-300 text-slate-700 font-bold hover:bg-slate-100 hover:border-slate-400 transition-all hidden flex items-center gap-2">
-                    <i class="fas fa-arrow-left"></i> Back
-                </button>
-                <div class="flex-1"></div>
-                <button type="button" id="nextBtn" class="px-8 py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-200 transition-all transform active:scale-95 flex items-center gap-2 border-2 border-blue-700">
-                    Continue <i class="fas fa-arrow-right"></i>
-                </button>
-                <button type="submit" id="submitBtn" class="hidden px-8 py-4 bg-blue-900 hover:bg-blue-950 text-white font-extrabold rounded-xl shadow-xl shadow-blue-200 transition-all transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto flex items-center justify-center gap-2 border-2 border-blue-950" disabled>
-                    <i class="fas fa-paper-plane"></i> Submit Application
-                </button>
-            </div>
-
-        </form>
-    </div>
-
-    <div id="loading" class="hidden fixed inset-0 modal-overlay flex flex-col items-center justify-center text-white">
-        <div class="bg-slate-900/90 p-8 rounded-3xl flex flex-col items-center backdrop-blur-md border border-slate-700 shadow-2xl">
-            <div class="w-16 h-16 border-4 border-blue-900/50 border-t-blue-500 rounded-full animate-spin mb-5"></div>
-            <p class="font-bold text-xl mb-1">Processing...</p>
-            <p class="text-sm text-slate-400 font-medium">Securing your data. Do not refresh.</p>
+        <div class="field"><label for="middleName">Middle name <span class="hint" style="display:inline">(optional)</span></label><input id="middleName" name="middleName" maxlength="80"></div>
+        <div class="row-2">
+          <div class="field"><label for="dob">Date of birth</label><input id="dob" name="dob" type="date" required><span class="err">Enter your date of birth.</span></div>
+          <div class="field"><label for="gender">Gender</label><select id="gender" name="gender" required><option value="">Choose</option><option>Male</option><option>Female</option></select><span class="err">Choose one.</span></div>
         </div>
+        <div class="row-2">
+          <div class="field"><label for="state">State of origin</label><select id="state" name="state" required><option value="">Choose</option><option>Abia</option><option>Adamawa</option><option>Akwa Ibom</option><option>Anambra</option><option>Bauchi</option><option>Bayelsa</option><option>Benue</option><option>Borno</option><option>Cross River</option><option>Delta</option><option>Ebonyi</option><option>Edo</option><option>Ekiti</option><option>Enugu</option><option>FCT Abuja</option><option>Gombe</option><option>Imo</option><option>Jigawa</option><option>Kaduna</option><option>Kano</option><option>Katsina</option><option>Kebbi</option><option>Kogi</option><option>Kwara</option><option>Lagos</option><option>Nasarawa</option><option>Niger</option><option>Ogun</option><option>Ondo</option><option>Osun</option><option>Oyo</option><option>Plateau</option><option>Rivers</option><option>Sokoto</option><option>Taraba</option><option>Yobe</option><option>Zamfara</option></select><span class="err">Choose your state.</span></div>
+          <div class="field"><label for="lga">Local government area</label><input id="lga" name="lga" required maxlength="80"><span class="err">Enter your LGA.</span></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="part" data-part="2" hidden>
+        <legend class="visually-hidden">Contact and login</legend>
+        <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" required maxlength="30" autocomplete="tel" placeholder="0803 000 0000"><span class="err">Enter a phone number.</span></div>
+        <div class="field"><label for="address">Home address</label><input id="address" name="address" required maxlength="300" autocomplete="street-address"><span class="err">Enter your address.</span></div>
+        <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" required maxlength="200" autocomplete="email"><span class="hint">You will use this email to sign in to the student portal.</span><span class="err">Enter an email address you can open.</span></div>
+        <div class="row-2">
+          <div class="field"><label for="password">Choose a portal password</label><input id="password" name="password" type="password" required minlength="8" autocomplete="new-password"><span class="hint">At least 8 characters.</span><span class="err">Use at least 8 characters.</span></div>
+          <div class="field"><label for="password2">Type it again</label><input id="password2" type="password" required autocomplete="new-password"><span class="err">The two passwords do not match.</span></div>
+        </div>
+      </fieldset>
+
+      <fieldset class="part" data-part="3" hidden>
+        <legend class="visually-hidden">Programme and documents</legend>
+        <div class="field"><label for="course">Programme</label><select id="course" name="course" required><option value="">Choose a programme</option><option>Community Health Extension Workers</option><option>Public Health</option><option>Pharmacy Technician</option><option>Medical Laboratory Technician</option></select><span class="err">Choose a programme.</span></div>
+        <div class="field"><label for="prevSchool">Secondary school attended</label><input id="prevSchool" name="prevSchool" required maxlength="200"><span class="err">Enter your secondary school.</span></div>
+        <div class="field"><label for="olevel">O&rsquo;Level result</label><input id="olevel" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><span class="hint">WAEC, NECO or NABTEB. Photo or PDF, under 1 MB.</span><span class="err">Add your O&rsquo;Level result.</span></div>
+        <div class="field"><label for="birthCert">Birth certificate or declaration of age</label><input id="birthCert" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><span class="hint">Photo or PDF, under 1 MB.</span><span class="err">Add your birth certificate.</span></div>
+        <div class="row-2">
+          <div class="field"><label for="nokName">Next of kin</label><input id="nokName" name="nokName" required maxlength="120"><span class="err">Enter your next of kin.</span></div>
+          <div class="field"><label for="nokRelationship">Relationship</label><input id="nokRelationship" name="nokRelationship" required maxlength="60" placeholder="Father, aunt, guardian"><span class="err">Enter the relationship.</span></div>
+        </div>
+        <div class="field"><label for="nokPhone">Next of kin&rsquo;s phone</label><input id="nokPhone" name="nokPhone" type="tel" required maxlength="30"><span class="err">Enter their phone number.</span></div>
+      </fieldset>
+
+      <fieldset class="part" data-part="4" hidden>
+        <legend class="visually-hidden">Check and pay</legend>
+        <h3>Check your details</h3>
+        <dl id="review" class="review"></dl>
+        <p>When you press the button below, we create your portal account, upload your documents and open Paystack to pay the <b>&#8358;7,500</b> form fee. Your application is saved as soon as the payment is confirmed.</p>
+        <label class="agree"><input type="checkbox" id="agree" required> The information I have given is correct.</label>
+      </fieldset>
+
+      <div class="form-status" id="apply-status" role="status" aria-live="polite"></div>
+
+      <div class="apply-nav">
+        <button type="button" class="btn btn-line" id="back" hidden>Back</button>
+        <button type="button" class="btn" id="next">Continue</button>
+        <button type="button" class="btn btn-gold" id="pay" hidden>Pay &#8358;7,500 and submit</button>
+      </div>
+    </form>
+
+    <aside>
+      <div class="panel">
+        <h3>Before you start</h3>
+        <ul class="checklist">
+          <li>Passport photograph</li>
+          <li>O&rsquo;Level result</li>
+          <li>Birth certificate</li>
+          <li>Next of kin&rsquo;s phone number</li>
+          <li>Card or bank transfer for &#8358;7,500</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Need help?</h3>
+        <p style="margin:0">Call <a href="tel:+2348038578902">0803 857 8902</a> or <a href="tel:+2348028267789">0802 826 7789</a>, Monday to Friday, 7:00 AM to 6:00 PM.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section" id="done" hidden>
+  <div class="wrap">
+    <div class="panel done-panel">
+      <span class="kicker">Application received</span>
+      <h2>Your application number is <span id="done-no"></span></h2>
+      <p class="lede">Download your slip and bring it to screening with your original documents. You can sign in to the student portal with your email and password to follow your admission.</p>
+      <p><button class="btn" id="slip" type="button">Download application slip</button> &nbsp; <a class="btn btn-line" href="student_dashboard.html">Go to the student portal</a></p>
     </div>
-</div>
-
-<div id="customPopup" class="modal-overlay fixed inset-0 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-[2rem] shadow-2xl p-8 max-w-sm w-full text-center border-2 border-slate-200 transform transition-all">
-        <div id="popupIcon" class="mb-5"></div>
-        <h3 id="popupTitle" class="text-2xl font-extrabold text-slate-800 mb-2"></h3>
-        <p id="popupMessage" class="text-slate-600 mb-8 text-sm leading-relaxed font-medium"></p>
-        <div id="popupActions" class="flex flex-col gap-3"></div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h4>ARRIDA College</h4>
+        <p>ARRIDA College of Health Science Technology<br>Bakin Iku, Kaduna Road, Suleja, Niger State</p>
+        <p>Office hours: Monday to Friday, 7:00 AM to 6:00 PM</p>
+      </div>
+      <div>
+        <h4>Study</h4>
+        <ul>
+          <li><a href="programmes.html">Programmes</a></li>
+          <li><a href="admissions.html">How to apply</a></li>
+          <li><a href="form.html">Application form</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Students</h4>
+        <ul>
+          <li><a href="student_dashboard.html">Student portal</a></li>
+          <li><a href="check_result.html">Check exam result</a></li>
+          <li><a href="prenational.html">Pre-National exam</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="tel:+2348038578902">0803 857 8902</a></li>
+          <li><a href="tel:+2348028267789">0802 826 7789</a></li>
+          <li><a href="mailto:arridainfo@gmail.com">arridainfo@gmail.com</a></li>
+        </ul>
+      </div>
     </div>
-</div>
-
-<script>
-    // --- 1. CONFIGURATION ---
-    const SUPABASE_URL = 'https://adhbsmbmeigfcieofrkq.supabase.co'; 
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFkaGJzbWJtZWlnZmNpZW9mcmtxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjU2ODc1ODcsImV4cCI6MjA4MTI2MzU4N30.wpOMUUJ2PcEJbuHHFbG-gUjVoxttnxA5UxZJttChJ1s'; 
-    const PAYSTACK_PUBLIC_KEY = "pk_test_34033a8e8865add5341146621b171d687d606024"; 
-
-    // Initialize Supabase
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const FEE_KOBO = 750000; // 7,500 NGN
-
-    let currentStep = 1;
-    let transactionReference = null;
-
-    // --- 2. NAVIGATION & VALIDATION ---
-    function updateWizard() {
-        document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
-        document.getElementById(`step-${currentStep}`).classList.add('active');
-
-        document.getElementById('prevBtn').classList.toggle('hidden', currentStep === 1);
-        if (currentStep === 4) {
-            document.getElementById('nextBtn').classList.add('hidden');
-            document.getElementById('submitBtn').classList.remove('hidden');
-        } else {
-            document.getElementById('nextBtn').classList.remove('hidden');
-            document.getElementById('submitBtn').classList.add('hidden');
-        }
-
-        document.getElementById('progressLine').style.width = `${((currentStep - 1) / 3) * 100}%`;
-        for (let i = 1; i <= 4; i++) {
-            const dot = document.getElementById(`dot-${i}`);
-            if (i < currentStep) {
-                dot.className = 'step-dot completed';
-                dot.innerHTML = '<i class="fas fa-check text-xs"></i>';
-            } else if (i === currentStep) {
-                dot.className = 'step-dot active';
-                dot.innerHTML = i;
-            } else {
-                dot.className = 'step-dot pending';
-                dot.innerHTML = i;
-            }
-        }
-    }
-
-    function validateStep() {
-        const panel = document.getElementById(`step-${currentStep}`);
-        const inputs = panel.querySelectorAll('input[required], select[required], textarea[required]');
-        let valid = true;
-        inputs.forEach(input => {
-            if (!input.value.trim()) {
-                input.classList.add('error');
-                valid = false;
-            } else {
-                input.classList.remove('error');
-            }
-        });
-
-        // Specific Check for Passport (Step 1)
-        if(currentStep === 1) {
-            const passportInput = document.getElementById('passport');
-            if(!passportInput.files[0]) {
-                showCustomPopup("Please upload a passport photo.", 'error');
-                return false; 
-            }
-        }
-        
-        return valid;
-    }
-
-    document.getElementById('nextBtn').onclick = () => { if(validateStep()) { currentStep++; updateWizard(); } };
-    document.getElementById('prevBtn').onclick = () => { currentStep--; updateWizard(); };
-
-    // --- 3. FILE UPLOAD LOGIC ---
-    document.getElementById('passport').addEventListener('change', function(e) {
-        if(e.target.files[0]) {
-            const url = URL.createObjectURL(e.target.files[0]);
-            document.getElementById('passportPreview').src = url;
-            document.getElementById('passportPreview').classList.remove('hidden');
-            document.getElementById('cameraIcon').classList.add('hidden');
-        }
-    });
-
-    async function uploadFile(file, folder) {
-        if(!file) return null;
-        const ext = file.name.split('.').pop();
-        const fileName = `${folder}/${Date.now()}_${Math.random().toString(36).substring(2)}.${ext}`;
-        
-        const { data, error } = await db.storage
-            .from('documents')
-            .upload(fileName, file);
-
-        if(error) throw error;
-        
-        const { data: { publicUrl } } = db.storage
-            .from('documents')
-            .getPublicUrl(fileName);
-            
-        return publicUrl;
-    }
-
-    // --- 4. PAYSTACK LOGIC ---
-    document.getElementById('payBtn').onclick = () => {
-        const email = document.getElementById('email').value;
-        if(!email) return showCustomPopup("Please enter email in Step 2", 'error');
-
-        const handler = PaystackPop.setup({
-            key: PAYSTACK_PUBLIC_KEY,
-            email: email,
-            amount: FEE_KOBO,
-            ref: 'APP-' + Date.now(),
-            callback: function(response) {
-                transactionReference = response.reference;
-                document.getElementById('payBtn').classList.add('hidden');
-                document.getElementById('payment-status').classList.remove('hidden');
-                document.getElementById('submitBtn').disabled = false;
-                showCustomPopup("Payment Captured! Click Submit to finish.", 'success');
-            }
-        });
-        handler.openIframe();
-    };
-
-    // --- 5. SUBMISSION LOGIC ---
-    document.getElementById('admissionForm').onsubmit = async function(e) {
-        e.preventDefault();
-        if(!transactionReference) return showCustomPopup("Payment required.", 'error');
-
-        document.getElementById('loading').classList.remove('hidden');
-
-        try {
-            const formData = new FormData(this);
-            const email = formData.get('email');
-            const password = formData.get('password');
-
-            // 1. Create Auth User
-            const { data: authData, error: authError } = await db.auth.signUp({
-                email: email,
-                password: password,
-                options: {
-                    data: { full_name: `${formData.get('firstName')} ${formData.get('lastName')}` }
-                }
-            });
-
-            if (authError) {
-                if(authError.message.includes("already registered")) {
-                    throw new Error("This email is already registered. Please Login instead.");
-                }
-                throw authError;
-            }
-
-            // 2. Upload Files
-            const passportUrl = await uploadFile(document.getElementById('passport').files[0], 'passports');
-            const birthUrl = await uploadFile(document.getElementById('birthCert').files[0], 'birth_certs');
-            const olevelUrl = await uploadFile(document.getElementById('olevel').files[0], 'olevels');
-
-            // 3. Insert Student Record
-            const { data: student, error: dbError } = await db
-                .from('students')
-                .insert([{
-                    user_id: authData.user.id, 
-                    first_name: formData.get('firstName'),
-                    last_name: formData.get('lastName'),
-                    email: email,
-                    dob: formData.get('dob'),
-                    gender: formData.get('gender'),
-                    address: formData.get('address'),
-                    phone: formData.get('nokPhone'),
-                    course_applied: formData.get('course'),
-                    passport_url: passportUrl,
-                    birth_cert_url: birthUrl,
-                    olevel_url: olevelUrl,
-                    payment_ref: transactionReference,
-                    payment_status: 'PAID'
-                }])
-                .select()
-                .single();
-
-            if (dbError) throw dbError;
-
-            // 4. Insert Profile Details
-            await db.from('student_profiles').insert({
-                admission_no: student.admission_no,
-                nok_name: formData.get('nokName'),
-                nok_phone: formData.get('nokPhone'),
-                primary_school: formData.get('prevSchool'),
-                permanent_address: formData.get('address')
-            });
-
-            // 5. Verify Payment on Server
-            await db.functions.invoke('paystack-verify', {
-                body: { reference: transactionReference, admNo: student.admission_no, amount: 7500, feeType: 'Application' }
-            });
-
-            document.getElementById('loading').classList.add('hidden');
-            
-            showCustomPopup(`Admission No: ${student.admission_no}`, 'success', 'Application Successful!', [
-                { text: 'Download Slip', handler: () => generatePDF(student), primary: true },
-                { text: 'Go to Portal', handler: () => window.location.href = 'index.html', primary: false }
-            ]);
-
-        } catch (err) {
-            document.getElementById('loading').classList.add('hidden');
-            console.error(err);
-            showCustomPopup("Error: " + err.message, 'error');
-        }
-    };
-
-    // --- 6. UI HELPERS ---
-    function showCustomPopup(msg, type, title='Notice', actions=[]) {
-        document.getElementById('popupTitle').innerText = title;
-        document.getElementById('popupMessage').innerText = msg;
-        document.getElementById('popupIcon').innerHTML = type === 'success' ? 
-            '<div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-inner border-4 border-white"><i class="fas fa-check text-4xl"></i></div>' : 
-            '<div class="w-20 h-20 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto shadow-inner border-4 border-white"><i class="fas fa-exclamation text-4xl"></i></div>';
-        
-        const container = document.getElementById('popupActions');
-        container.innerHTML = '';
-        
-        if(actions.length === 0) actions.push({ text: 'Got it', handler: () => document.getElementById('customPopup').classList.replace('flex', 'hidden'), primary: true });
-
-        actions.forEach(a => {
-            const btn = document.createElement('button');
-            btn.className = a.primary ? 'w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow-md active:scale-95 border-2 border-blue-700' : 'w-full py-3.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl transition-all active:scale-95 border-2 border-slate-300';
-            btn.innerText = a.text;
-            btn.onclick = a.handler;
-            container.appendChild(btn);
-        });
-
-        document.getElementById('customPopup').classList.replace('hidden', 'flex');
-    }
-
-    function generatePDF(data) {
-        const { jsPDF } = window.jspdf;
-        const doc = new jsPDF();
-        
-        doc.setFillColor(30, 58, 138); 
-        doc.rect(0, 0, 210, 40, 'F');
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(22);
-        doc.text("School of Health Technology", 105, 20, null, null, "center");
-        doc.setFontSize(14);
-        doc.text("Application Slip", 105, 30, null, null, "center");
-        
-        doc.setTextColor(0, 0, 0);
-        doc.setFontSize(12);
-        
-        let y = 60;
-        const addLine = (label, value) => {
-            doc.setFont(undefined, 'bold');
-            doc.text(label, 20, y);
-            doc.setFont(undefined, 'normal');
-            doc.text(String(value), 80, y);
-            y += 10;
-        };
-
-        addLine("Full Name:", `${data.first_name} ${data.last_name}`);
-        addLine("Admission No:", data.admission_no);
-        addLine("Course:", data.course_applied);
-        addLine("Email:", data.email);
-        addLine("Payment Ref:", data.payment_ref);
-        
-        doc.setFontSize(10);
-        doc.setTextColor(100);
-        doc.text("Please print this slip and bring it to the screening.", 105, y + 20, null, null, "center");
-
-        doc.save(`Application_${data.admission_no}.pdf`);
-    }
-</script>
+    <div class="footer-base">
+      <span>&copy; <span data-year>2026</span> ARRIDA College of Health Science Technology, Suleja</span>
+      <span>Website by <a href="https://skynex.com.ng" rel="noopener">Skynex Solutions Limited</a></span>
+    </div>
+  </div>
+</footer>
+<script src="assets/js/config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="assets/js/apply.js"></script>
+<script src="assets/js/site.js"></script>
 </body>
 </html>

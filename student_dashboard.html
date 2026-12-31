@@ -328,6 +328,16 @@
             await refreshStudentData(data.user.id);
         }
 
+        // Documents are private now. Turn a stored path (or an old public link)
+        // into a link that works for a few minutes.
+        async function signedDocUrl(stored) {
+            if (!stored) return null;
+            const marker = '/documents/';
+            const path = stored.includes(marker) ? stored.split(marker).pop().split('?')[0] : stored;
+            const { data, error } = await db.storage.from('documents').createSignedUrl(decodeURIComponent(path), 3600);
+            return error ? null : data.signedUrl;
+        }
+
         async function refreshStudentData(userId) {
             try {
                 // 1. Fetch BASIC Student Data
@@ -365,7 +375,7 @@
                     lastName: student.last_name,
                     email: student.email,
                     course: student.course_applied,
-                    passport: student.passport_url,
+                    passport: await signedDocUrl(student.passport_url),
                     hasPaidAcceptance: hasPaidAcceptance,
                     hasPaidTuition: hasPaidTuition,
                     dob: student.dob,
@@ -873,10 +883,14 @@
                 amount: amount * 100,
                 callback: function (res) {
                     setLoading(true, "Verifying...");
-                    db.functions.invoke('paystack-verify', { body: { reference: res.reference, admNo: studentData.admNo, amount, feeType: type } })
-                        .then(() => {
+                    db.functions.invoke('paystack-verify', { body: { reference: res.reference, feeType: type } })
+                        .then(({ data, error }) => {
                             setLoading(false);
-                            showMessage("Success", "Verified!");
+                            if (error || (data && data.error)) {
+                                showMessage("Payment not confirmed", "We could not confirm this payment yet. Keep your Paystack receipt (reference " + res.reference + ") and contact the Bursary.", false);
+                                return;
+                            }
+                            showMessage("Payment confirmed", "Thank you. Your " + type.toLowerCase() + " fee is recorded.");
                             refreshStudentData(studentData.user_id);
                         });
                 }
@@ -958,7 +972,8 @@ We congratulate you on your admission and look forward to welcoming you to the c
 
         window.startExam = async function (id, title, duration) {
             setLoading(true, "Loading...");
-            const { data: q } = await db.from('questions').select('id, question, option_a, option_b, option_c, option_d').eq('exam_id', id);
+            const { data: q, error: qErr } = await db.rpc('get_exam_questions', { p_exam: id });
+            if (qErr) { setLoading(false); return showMessage("Error", qErr.message, false); }
             setLoading(false);
             if (!q || !q.length) return showMessage("Error", "No questions found.", false);
             let html = `<div class="bg-white p-8 rounded-xl max-w-3xl mx-auto"><h2 class="text-2xl font-bold mb-6">${title}</h2><form id="examForm">`;
@@ -971,11 +986,13 @@ We congratulate you on your admission and look forward to welcoming you to the c
             showConfirm("Submit Exam?", "You cannot undo this.", async () => {
                 setLoading(true, "Grading...");
                 const fd = new FormData(document.getElementById('examForm'));
-                const { data: keys } = await db.from('questions').select('id, correct_answer').eq('exam_id', id);
-                let score = 0;
-                keys.forEach(k => { if (fd.get(String(k.id)) === k.correct_answer) score++; });
-                await db.from('results').insert({ exam_id: id, admission_no: studentData.admNo, score, total });
-                setLoading(false); showMessage("Result", `You scored ${score} / ${total}`); loadTabContent('exams');
+                const answers = {};
+                for (const [qid, letter] of fd.entries()) answers[qid] = letter;
+                const { data: r, error } = await db.rpc('submit_exam', { p_exam: id, p_answers: answers });
+                setLoading(false);
+                if (error) return showMessage("Not submitted", error.message, false);
+                showMessage("Submitted", r.released ? `You scored ${r.score} / ${r.total}` : "Your answers are in. Results will show when the school releases them.");
+                loadTabContent('exams');
             });
         }
 

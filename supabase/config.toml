@@ -391,3 +391,8 @@ entrypoint = "./functions/paystack-verify/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/paystack-verify/*.html" ]
+
+[functions.submit-application]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/submit-application/index.ts"

@@ -686,6 +686,8 @@
                     if (subjects && subjects.length) {
                         content.innerHTML = `<div class="max-w-4xl mx-auto bg-white rounded-xl shadow-sm overflow-hidden"><div class="p-6 border-b border-gray-100"><h3 class="font-bold text-gray-800">Available Courses</h3></div><table class="w-full text-left"><thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="p-4">Action</th><th class="p-4">Code</th><th class="p-4">Title</th><th class="p-4">Unit</th></tr></thead><tbody class="divide-y divide-gray-100">${subjects.map(s => `<tr class="hover:bg-gray-50"><td class="p-4">${regList.includes(s.course_code) ? '<span class="text-green-600 text-xs font-bold">Registered</span>' : `<button onclick="window.registerCourse('${s.course_code}')" class="text-blue-600 font-bold text-xs">Add</button>`}</td><td class="p-4 font-mono font-bold">${s.course_code}</td><td class="p-4">${s.course_title}</td><td class="p-4">${s.unit}</td></tr>`).join('')}</tbody></table></div>`;
                     } else content.innerHTML = `<div class="text-center p-10 text-gray-500">No courses available.</div>`;
+                } else if (tab === 'performance' && window.ArridaTeaching && window.ArridaTeaching.results && await window.ArridaTeaching.results(content, { db, student: studentData, say: showMessage })) {
+                    // Published results, GPA and standing from the result sheets.
                 } else if (tab === 'performance') {
                     const { data: scores } = await db.from('scores').select('*, subjects(unit)').eq('admission_no', studentData.admNo);
                     if (scores && scores.length) {

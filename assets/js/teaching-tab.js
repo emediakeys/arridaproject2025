@@ -1,5 +1,5 @@
 // Student portal: course registration (with the printable course form),
-// timetable and attendance. Each render returns false when the teaching
+// timetable, attendance and published results. Each render returns false when the teaching
 // tables aren't on the database yet, so the portal can show its older page.
 (function () {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -189,6 +189,83 @@
     return true;
   }
 
-  window.ArridaTeaching = { registration: registration, timetable: timetable, attendance: attendance };
+
+  // ------------------------------------------------------------- results
+  var STANDING = { good: ['Good standing', 'text-green-800'], probation: ['On probation', 'text-amber-800'], withdraw: ['Advised to withdraw', 'text-red-700'] };
+  function n2(v) { return v == null ? '' : Number(v).toFixed(2); }
+  function n0(v) { return v == null ? '' : String(Number(v)); }
+  async function results(content, ctx) {
+    var r = await ctx.db.rpc('my_results');
+    if (r.error && missing(r.error)) return false;
+    if (r.error) { content.innerHTML = '<div class="card p-6 text-gray-700">' + esc(r.error.message) + '</div>'; return true; }
+    var o = r.data, sems = o.semesters || [], last = sems[sems.length - 1];
+    var table = function (courses, withPoint) {
+      return '<table class="w-full text-left text-sm"><thead class="text-xs uppercase text-gray-500"><tr><th class="p-2">Code</th><th class="p-2">Course</th><th class="p-2 text-right">Units</th><th class="p-2 text-right">CA</th><th class="p-2 text-right">Exam</th><th class="p-2 text-right">Total</th><th class="p-2">Grade</th>' + (withPoint ? '<th class="p-2 text-right">Point</th>' : '') + '</tr></thead><tbody>' +
+        courses.map(function (c) {
+          return '<tr class="border-t border-gray-100"><td class="p-2 font-mono font-semibold">' + esc(c.code) + '</td><td class="p-2">' + esc(c.title) + '</td><td class="p-2 text-right">' + esc(c.units) + '</td><td class="p-2 text-right">' + esc(n0(c.ca)) +
+            '</td><td class="p-2 text-right">' + esc(n0(c.exam)) + '</td><td class="p-2 text-right font-semibold">' + esc(n0(c.total)) + '</td><td class="p-2">' + esc(c.grade || c.remark || '') + '</td>' + (withPoint ? '<td class="p-2 text-right">' + esc(n0(c.point)) + '</td>' : '') + '</tr>';
+        }).join('') + '</tbody></table>';
+    };
+    var html = '<div class="mx-auto max-w-4xl">';
+    if (last) {
+      var st = STANDING[last.standing] || ['', ''];
+      html += '<div class="mb-5 grid gap-3 sm:grid-cols-3"><div class="card p-5"><p class="text-xs uppercase text-gray-500">CGPA</p><p class="font-serif text-4xl text-gray-900">' + esc(n2(last.cgpa)) + '</p><p class="text-xs text-gray-500">out of 4.00</p></div>' +
+        '<div class="card p-5"><p class="text-xs uppercase text-gray-500">Last semester GPA</p><p class="font-serif text-4xl text-gray-900">' + esc(n2(last.gpa)) + '</p><p class="text-xs text-gray-500">' + esc(last.semester) + '</p></div>' +
+        '<div class="card p-5"><p class="text-xs uppercase text-gray-500">Standing</p><p class="mt-2 text-lg font-semibold ' + st[1] + '">' + esc(st[0]) + '</p></div></div>';
+    }
+    if (o.carry_overs && o.carry_overs.length) html += '<div class="mb-5 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Carry-overs to register again: ' + o.carry_overs.map(function (c) { return esc(c.code) + ' ' + esc(c.title); }).join(', ') + '.</div>';
+    sems.slice().reverse().forEach(function (x) {
+      html += '<div class="card mb-5 overflow-x-auto p-5"><div class="mb-2 flex flex-wrap justify-between gap-2"><h3 class="font-serif text-lg text-gray-900">' + esc(x.semester) + '</h3><p class="text-sm text-gray-600">GPA ' + esc(n2(x.gpa)) + ', CGPA ' + esc(n2(x.cgpa)) + ', ' + esc(x.units_passed) + ' of ' + esc(x.units_taken) + ' units passed</p></div>' + table(x.courses, true) + '</div>';
+    });
+    if (o.earlier && o.earlier.length) html += '<div class="card mb-5 overflow-x-auto p-5"><h3 class="font-serif text-lg text-gray-900">Earlier results</h3><p class="mb-2 text-sm text-gray-600">Copied from the college\u2019s older records. They are not counted in your GPA.</p>' + table(o.earlier, false) + '</div>';
+    if (!sems.length && !(o.earlier && o.earlier.length)) html += '<div class="card p-6 text-gray-600">Your results show here once the registrar publishes them.</div>';
+    else html += '<button id="stmt" class="rounded bg-green-800 px-4 py-2 text-sm font-semibold text-white hover:bg-green-900">Download statement of results</button>';
+    content.innerHTML = html + '</div>';
+    var b = content.querySelector('#stmt'); if (b) b.onclick = function () { statement(o); };
+    return true;
+  }
+
+  function statement(o) {
+    var J = window.jspdf.jsPDF, doc = new J({ unit: 'mm', format: 'a4' });
+    var g = [15, 58, 29], x = 18, y = 18;
+    function head() {
+      doc.setFillColor(g[0], g[1], g[2]); doc.rect(0, 0, 210, 6, 'F');
+      doc.setFont('times', 'bold'); doc.setFontSize(15); doc.setTextColor(20, 20, 20);
+      doc.text('ARRIDA College of Health Science Technology, Suleja', 105, y, { align: 'center' });
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+      doc.text('Statement of results', 105, y + 6, { align: 'center' });
+    }
+    head(); y += 16;
+    var s = o.student || {};
+    [['Name', s.name], ['Matric number', s.matric_no || s.admission_no], ['Programme', s.programme], ['Level', s.level ? s.level + '00' : '']].forEach(function (r, i) {
+      doc.setFont('helvetica', 'bold'); doc.text(r[0], x, y + i * 6); doc.setFont('helvetica', 'normal'); doc.text(String(r[1] || ''), x + 34, y + i * 6); });
+    y += 30;
+    function block(title, courses, foot, withPoint) {
+      if (y > 240) { doc.addPage(); y = 20; }
+      doc.setFont('helvetica', 'bold'); doc.text(title, x, y); y += 6;
+      doc.setFillColor(240, 243, 240); doc.rect(x, y - 5, 174, 7, 'F');
+      doc.text('Code', x + 2, y); doc.text('Course title', x + 24, y); doc.text('Units', x + 112, y); doc.text('CA', x + 124, y); doc.text('Exam', x + 134, y); doc.text('Total', x + 147, y); doc.text('Grade', x + 160, y);
+      doc.setFont('helvetica', 'normal'); y += 7;
+      courses.forEach(function (c) {
+        if (y > 275) { doc.addPage(); y = 20; }
+        doc.text(c.code, x + 2, y); doc.text(doc.splitTextToSize(c.title, 85)[0], x + 24, y); doc.text(String(c.units), x + 114, y);
+        doc.text(n0(c.ca), x + 124, y); doc.text(n0(c.exam), x + 134, y); doc.text(n0(c.total), x + 147, y); doc.text(String(c.grade || c.remark || ''), x + 160, y);
+        y += 6;
+      });
+      if (foot) { doc.setFont('helvetica', 'bold'); doc.text(foot, x, y + 1); doc.setFont('helvetica', 'normal'); y += 6; }
+      y += 6;
+    }
+    (o.semesters || []).forEach(function (m) {
+      block(m.semester, m.courses, 'GPA ' + n2(m.gpa) + '    CGPA ' + n2(m.cgpa) + '    ' + (STANDING[m.standing] || [''])[0], true);
+    });
+    if (o.earlier && o.earlier.length) block('Earlier results (from older records, not in the GPA)', o.earlier, null, false);
+    if (y > 255) { doc.addPage(); y = 20; }
+    doc.setFontSize(8); doc.setTextColor(90, 90, 90);
+    doc.text('Grades: ' + (o.scale || []).map(function (b) { return b.grade + ' ' + n0(b.min) + '-' + n0(b.max); }).join(', ') + '.', x, y, { maxWidth: 174 });
+    doc.text('Printed by the student on ' + day(new Date()) + '. This statement is not a transcript. The registrar issues official transcripts.', x, y + 8, { maxWidth: 174 });
+    doc.save('statement-of-results-' + String(s.matric_no || s.admission_no || 'student').replace(/[^A-Za-z0-9]+/g, '-') + '.pdf');
+  }
+
+  window.ArridaTeaching = { registration: registration, timetable: timetable, attendance: attendance, results: results };
   window.ArridaCourseForm = { pdf: pdf };
 })();

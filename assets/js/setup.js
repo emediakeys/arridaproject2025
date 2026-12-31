@@ -225,6 +225,22 @@
       state.editing = null; flash('Saved.'); await loadRefs(); renderTable(sec);
     };
     if (sec.table === 'fee_items') renderFeeLog(rows);
+    if (sec.table === 'grading_scale') gradingCheck(body);
+  }
+
+  // Warn when two grades overlap or some marks have no grade. Results can't
+  // be graded fairly until this is fixed.
+  async function gradingCheck(body) {
+    var r = await db.rpc('grading_scale_problems');
+    if (r.error || !r.data || !r.data.length) return;
+    var p = r.data.map(function (x) { return x.problem; });
+    var gaps = p.filter(function (t) { return /^No grade covers/.test(t); });
+    var rest = p.filter(function (t) { return !/^No grade covers/.test(t); });
+    if (gaps.length) rest.push(gaps.length + ' mark' + (gaps.length > 1 ? 's have' : ' has') + ' no grade (' + gaps.slice(0, 3).map(function (t) { return t.replace(/\D+/g, ''); }).join(', ') + (gaps.length > 3 ? ' and more' : '') + ')');
+    var box = document.createElement('div');
+    box.className = 'mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800';
+    box.textContent = 'Please fix the scale before results are published: ' + rest.join('; ') + '.';
+    body.insertBefore(box, body.firstChild);
   }
 
   async function renderFeeLog(fees) {

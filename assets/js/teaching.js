@@ -1,13 +1,15 @@
 // The Teaching page for staff: level advisers approve course forms,
 // lecturers take class registers, and the exams officer and heads of
 // department set the lecture and exam timetables, with clash warnings.
+// Lecturers fill result sheets, which go to the HOD, the exams officer, the
+// academic board and the registrar, who publishes them.
 // Every action is checked again by the database, so a button here never
 // grants more than the person's role.
 (function () {
   var cfg = window.ARRIDA;
   var db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
   var app = document.getElementById('teaching-app');
-  var state = { tab: '', roles: {}, semester: null, semesters: [], programmes: [], courses: [], staff: [], status: 'submitted', openReg: null, meeting: null, course: '' };
+  var state = { tab: '', roles: {}, semester: null, semesters: [], programmes: [], courses: [], staff: [], status: 'submitted', openReg: null, meeting: null, course: '', sheet: null };
 
   var input = 'rounded border border-gray-300 px-3 py-2 text-sm focus:border-green-600 focus:outline-none';
   var btn = 'rounded bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50';
@@ -201,11 +203,152 @@
       var x = await db.from('exam_timetable').delete().eq('id', b.getAttribute('data-de')); if (x.error) return flash(msg(x.error), true); renderTimetable(); }; });
   }
 
+
+  // ------------------------------------------------------------- result sheets
+  var SHEET = {
+    draft: ['With the lecturer', 'border-gray-200 bg-gray-50 text-gray-800'],
+    submitted: ['Waiting for the HOD', 'border-amber-200 bg-amber-50 text-amber-900'],
+    hod_approved: ['Waiting for the exams officer', 'border-amber-200 bg-amber-50 text-amber-900'],
+    checked: ['Waiting for the academic board', 'border-amber-200 bg-amber-50 text-amber-900'],
+    board_approved: ['Waiting for the registrar to publish', 'border-blue-200 bg-blue-50 text-blue-900'],
+    published: ['Published and locked', 'border-green-200 bg-green-50 text-green-900']
+  };
+  var NEXT = {
+    draft: ['submit', 'Send to the HOD'], submitted: ['hod_approve', 'Approve as HOD'], hod_approved: ['check', 'Mark as checked'],
+    checked: ['board', 'Record the board\u2019s approval'], board_approved: ['publish', 'Publish to students']
+  };
+  var STEP = { open: 'Opened', submit: 'Sent to the HOD', hod_approve: 'Approved by the HOD', check: 'Checked by the exams officer',
+    board: 'Approved by the academic board', publish: 'Published', 'return': 'Returned' };
+  function badge(st) { var b = SHEET[st] || [st, 'border-gray-200']; return '<span class="whitespace-nowrap rounded border px-2 py-0.5 text-xs ' + b[1] + '">' + esc(b[0]) + '</span>'; }
+  function num(v) { return v == null ? '' : String(Number(v)); }
+
+  async function renderResults() {
+    var panel = document.getElementById('panel');
+    if (state.sheet) return renderSheet();
+    var q = await rpc('result_sheets_queue', { p_semester: state.semester, p_status: null });
+    var rows = q ? q.data : [];
+    var mine = [];
+    if (state.roles.lecturer || state.roles.admin) {
+      var lc = await db.from('lecturer_courses').select('course_id').eq('semester_id', state.semester);
+      var ids = (lc.data || []).map(function (x) { return x.course_id; });
+      mine = state.courses.filter(function (c) { return state.roles.admin || ids.indexOf(c.id) >= 0; })
+        .filter(function (c) { return !rows.some(function (r) { return r.course_id === c.id; }); });
+    }
+    panel.innerHTML = (mine.length ? '<form id="start" class="mb-5 flex flex-wrap items-end gap-3"><label class="text-sm">Start a result sheet<br><select name="course" class="' + input + '">' +
+        courseOptions('', function (c) { return mine.indexOf(c) >= 0; }) + '</select></label><button class="' + btn + '">Open sheet</button></form>' : '') +
+      (rows.length ? '<div class="overflow-x-auto rounded border border-gray-200 bg-white"><table class="w-full text-left text-sm"><thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="p-3">Course</th><th class="p-3">Programme</th><th class="p-3">Students</th><th class="p-3">Scored</th><th class="p-3">Stage</th><th class="p-3"></th></tr></thead><tbody>' +
+        rows.map(function (x) {
+          return '<tr class="border-t border-gray-100' + (x.waiting_on_me ? ' bg-amber-50/40' : '') + '"><td class="p-3"><b class="font-mono">' + esc(x.code) + '</b> ' + esc(x.title) + (x.return_note && x.status === 'draft' ? '<br><span class="text-xs text-red-700">Returned: ' + esc(x.return_note) + '</span>' : '') +
+            '</td><td class="p-3">' + esc(x.programme) + ', ' + esc(x.level) + '00</td><td class="p-3">' + esc(x.students) + '</td><td class="p-3">' + esc(x.entered) + '</td><td class="p-3">' + badge(x.status) +
+            (x.waiting_on_me ? '<br><span class="text-xs font-semibold text-amber-800">Waiting on you</span>' : '') + '</td><td class="p-3"><button class="' + btn2 + '" data-sheet="' + esc(x.id) + '">Open</button></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="text-gray-600">No result sheets for this semester yet' + (mine.length ? '. Start one above for a course you teach.' : '.') + '</p>');
+    var f = panel.querySelector('#start');
+    if (f) f.onsubmit = async function (e) { e.preventDefault(); var c = f.elements.course.value; if (!c) return;
+      var r = await rpc('open_result_sheet', { p_course: c, p_semester: state.semester }); if (r) { state.sheet = r.data; renderResults(); } };
+    panel.querySelectorAll('[data-sheet]').forEach(function (b) { b.onclick = function () { state.sheet = b.getAttribute('data-sheet'); renderResults(); }; });
+  }
+
+  async function renderSheet() {
+    var panel = document.getElementById('panel');
+    var r = await rpc('result_sheet', { p_sheet: state.sheet });
+    if (!r) { state.sheet = null; return; }
+    var s = r.data, edit = s.can_edit;
+    var next = NEXT[s.status];
+    var cell = 'w-20 rounded border border-gray-300 px-2 py-1 text-right text-sm';
+    panel.innerHTML = '<button id="back" class="' + btn2 + ' mb-4">Back to the list</button>' +
+      '<div class="rounded border border-gray-200 bg-white p-5"><div class="mb-3 flex flex-wrap items-start justify-between gap-3"><div><h3 class="font-serif text-xl"><span class="font-mono">' + esc(s.code) + '</span> ' + esc(s.title) + '</h3>' +
+      '<p class="text-sm text-gray-600">' + esc(s.programme) + ', ' + esc(s.semester) + ', ' + esc(s.units) + ' units. CA out of ' + esc(num(s.ca_max)) + ', exam out of ' + esc(num(s.exam_max)) + '.</p></div>' + badge(s.status) + '</div>' +
+      (s.status === 'draft' && s.return_note ? '<p class="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">Returned: ' + esc(s.return_note) + '</p>' : '') +
+      (edit ? '<div class="mb-3 flex flex-wrap gap-2"><button id="cbt" class="' + btn2 + '">Fill the exam column from CBT</button><span class="self-center text-xs text-gray-500">Scores you typed yourself are kept.</span></div>' : '') +
+      '<div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-xs uppercase text-gray-500"><tr><th class="p-2">Student</th><th class="p-2 text-right">CA</th><th class="p-2 text-right">Exam</th><th class="p-2 text-right">Total</th><th class="p-2">Grade</th><th class="p-2">Note</th><th class="p-2"></th></tr></thead><tbody>' +
+      s.entries.map(function (e) {
+        return '<tr class="border-t border-gray-100" data-adm="' + esc(e.admission_no) + '"><td class="p-2"><b>' + esc(e.name) + '</b><br><span class="text-xs text-gray-500">' + esc(e.matric_no || e.admission_no) + '</span></td>' +
+          (edit ? '<td class="p-2 text-right"><input name="ca" type="number" step="0.5" min="0" max="' + esc(s.ca_max) + '" value="' + esc(num(e.ca)) + '" class="' + cell + '" aria-label="CA for ' + esc(e.name) + '"></td>' +
+            '<td class="p-2 text-right"><input name="exam" type="number" step="0.5" min="0" max="' + esc(s.exam_max) + '" value="' + esc(num(e.exam)) + '" class="' + cell + '" aria-label="Exam for ' + esc(e.name) + '">' + (e.source === 'cbt' ? '<br><span class="text-xs text-gray-500">from CBT</span>' : '') + '</td>'
+          : '<td class="p-2 text-right">' + esc(num(e.ca)) + '</td><td class="p-2 text-right">' + esc(num(e.exam)) + (e.source === 'cbt' ? '<br><span class="text-xs text-gray-500">CBT</span>' : '') + '</td>') +
+          '<td class="p-2 text-right font-semibold">' + esc(num(e.total)) + '</td><td class="p-2">' + esc(e.grade || '') + '</td><td class="p-2">' +
+          (edit ? '<select name="status" class="rounded border border-gray-300 px-2 py-1 text-sm"><option value="normal">Sat the exam</option><option value="absent"' + (e.status === 'absent' ? ' selected' : '') + '>Absent</option><option value="withheld"' + (e.status === 'withheld' ? ' selected' : '') + '>Withheld</option></select>'
+            : esc(e.status === 'normal' ? (e.remark || '') : e.status === 'absent' ? 'Absent' : 'Withheld')) + (e.amendment ? '<br><span class="text-xs text-amber-800">Amendment waiting</span>' : '') +
+          '</td><td class="p-2">' + (s.can_amend && !e.amendment ? '<button class="text-xs text-green-800 underline" data-amend="' + esc(e.id) + '">Amend</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      (s.entries.length ? '' : '<p class="py-3 text-sm text-gray-600">No students yet. Students appear here once their course forms are approved.</p>') +
+      '<div class="mt-4 flex flex-wrap items-end gap-3">' + (edit && s.entries.length ? '<button id="save" class="' + btn2 + '">Save scores</button>' : '') +
+      (s.can_act && next ? (next[0] === 'board' ? '<label class="text-sm">Board meeting and minute<br><input id="note" class="' + input + ' w-72" placeholder="e.g. Academic board, 12 Feb, minute 4"></label>' : '') +
+        '<button id="next" class="' + btn + '">' + esc(next[1]) + '</button>' : '') +
+      (s.can_act && s.status !== 'draft' && s.status !== 'published' ? '<button id="ret" class="' + btn2 + '">Return with a note</button>' : '') + '</div>' +
+      (s.board_ref ? '<p class="mt-3 text-sm text-gray-600">Board: ' + esc(s.board_ref) + '</p>' : '') +
+      '<h4 class="mb-2 mt-6 text-sm font-semibold uppercase text-gray-500">History</h4><ol class="space-y-1 text-sm text-gray-700">' + s.steps.map(function (x) {
+        return '<li>' + esc(when(x.at)) + ': ' + esc(STEP[x.action] || x.action) + (x.by ? ' by ' + esc(x.by) : '') + (x.note ? ' (' + esc(x.note) + ')' : '') + '</li>'; }).join('') + '</ol></div>';
+    panel.querySelector('#back').onclick = function () { state.sheet = null; renderResults(); };
+    function collect() {
+      return Array.prototype.map.call(panel.querySelectorAll('tr[data-adm]'), function (tr) {
+        var ca = tr.querySelector('[name=ca]').value, ex = tr.querySelector('[name=exam]').value;
+        return { adm: tr.getAttribute('data-adm'), ca: ca === '' ? null : Number(ca), exam: ex === '' ? null : Number(ex), status: tr.querySelector('[name=status]').value };
+      });
+    }
+    async function save(quiet) { var x = await rpc('save_result_scores', { p_sheet: s.id, p_scores: collect() }); if (x && !quiet) { flash('Scores saved.'); renderSheet(); } return !!x; }
+    var b = panel.querySelector('#save'); if (b) b.onclick = function () { save(false); };
+    b = panel.querySelector('#cbt'); if (b) b.onclick = async function () {
+      if (!(await save(true))) return;
+      var x = await rpc('fill_exam_from_cbt', { p_sheet: s.id }); if (!x) return;
+      flash(x.data.filled + ' exam score(s) filled from CBT.' + (x.data.missing ? ' ' + x.data.missing + ' student(s) have no CBT result.' : '')); renderSheet(); };
+    b = panel.querySelector('#next'); if (b) b.onclick = async function () {
+      if (edit && !(await save(true))) return;
+      var note = panel.querySelector('#note') ? panel.querySelector('#note').value.trim() : null;
+      if (next[0] === 'publish' && !confirm('Publish ' + s.code + '? Students will see their results, and the sheet locks.')) return;
+      var x = await rpc('advance_result_sheet', { p_sheet: s.id, p_action: next[0], p_note: note || null }); if (x) { flash(next[1] + ': done.'); renderSheet(); } };
+    b = panel.querySelector('#ret'); if (b) b.onclick = async function () {
+      var note = prompt('What needs to change? The lecturer sees this note.'); if (!note) return;
+      var x = await rpc('advance_result_sheet', { p_sheet: s.id, p_action: 'return', p_note: note }); if (x) { flash('Returned to the lecturer.'); renderSheet(); } };
+    panel.querySelectorAll('[data-amend]').forEach(function (a) { a.onclick = function () { amendForm(s, s.entries.find(function (e) { return e.id === a.getAttribute('data-amend'); })); }; });
+  }
+
+  function amendForm(s, e) {
+    var panel = document.getElementById('panel');
+    var box = document.createElement('div');
+    box.className = 'mt-4 rounded border border-amber-200 bg-amber-50 p-4';
+    box.innerHTML = '<h4 class="mb-2 font-semibold">Amend ' + esc(e.name) + ' (' + esc(e.matric_no || e.admission_no) + ')</h4><p class="mb-3 text-sm text-gray-700">Published: CA ' + esc(num(e.ca)) + ', exam ' + esc(num(e.exam)) + ', total ' + esc(num(e.total)) + ' (' + esc(e.grade || e.status) + '). The HOD or exams officer approves first, then the registrar. Both scores are kept.</p>' +
+      '<form class="flex flex-wrap items-end gap-3"><label class="text-sm">New CA<br><input name="ca" type="number" step="0.5" value="' + esc(num(e.ca)) + '" class="' + input + ' w-24"></label><label class="text-sm">New exam<br><input name="exam" type="number" step="0.5" value="' + esc(num(e.exam)) + '" class="' + input + ' w-24"></label>' +
+      '<label class="text-sm">Note<br><select name="status" class="' + input + '"><option value="normal">Sat the exam</option><option value="absent">Absent</option><option value="withheld">Withheld</option></select></label>' +
+      '<label class="text-sm">Reason<br><input name="reason" required class="' + input + ' w-72" placeholder="e.g. CA script found after marking"></label><button class="' + btn + '">Ask for the amendment</button><button type="button" class="' + btn2 + '" data-x>Cancel</button></form>';
+    panel.appendChild(box); box.scrollIntoView({ behavior: 'smooth' });
+    box.querySelector('[data-x]').onclick = function () { box.remove(); };
+    box.querySelector('form').onsubmit = async function (ev) { ev.preventDefault(); var f = ev.target.elements;
+      var x = await rpc('request_result_amendment', { p_entry: e.id, p_ca: f.ca.value === '' ? null : Number(f.ca.value), p_exam: f.exam.value === '' ? null : Number(f.exam.value), p_status: f.status.value, p_reason: f.reason.value.trim() });
+      if (x) { flash('Amendment sent for approval.'); renderSheet(); } };
+  }
+
+  async function renderAmendments() {
+    var panel = document.getElementById('panel');
+    var q = await rpc('result_amendments_queue', { p_status: null });
+    var rows = q ? q.data : [];
+    var ST = { pending: 'Waiting for the first approval', first_approved: 'Waiting for the registrar', applied: 'Applied', rejected: 'Rejected' };
+    function sc(ca, ex, tot, gr, st) {
+      if (st && st !== 'normal') return st === 'absent' ? 'Absent' : 'Withheld';
+      if (tot == null && (ca != null || ex != null)) tot = Number(ca || 0) + Number(ex || 0);
+      return esc(num(ca)) + ' + ' + esc(num(ex)) + ' = <b>' + esc(num(tot)) + '</b> ' + esc(gr || ''); }
+    panel.innerHTML = rows.length ? '<div class="overflow-x-auto rounded border border-gray-200 bg-white"><table class="w-full text-left text-sm"><thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="p-3">Student</th><th class="p-3">Course</th><th class="p-3">Published</th><th class="p-3">Asked for</th><th class="p-3">Reason</th><th class="p-3">Stage</th><th class="p-3"></th></tr></thead><tbody>' +
+      rows.map(function (a) {
+        return '<tr class="border-t border-gray-100"><td class="p-3"><b>' + esc(a.name) + '</b><br><span class="text-xs text-gray-500">' + esc(a.matric_no || a.admission_no) + '</span></td><td class="p-3"><span class="font-mono">' + esc(a.code) + '</span><br><span class="text-xs text-gray-500">' + esc(a.semester) + '</span></td>' +
+          '<td class="p-3">' + sc(a.old_ca, a.old_exam, a.old_total, a.old_grade, a.old_status) + '</td><td class="p-3">' + sc(a.new_ca, a.new_exam, a.new_total, a.new_grade, a.new_status) + '</td>' +
+          '<td class="p-3">' + esc(a.reason) + '<br><span class="text-xs text-gray-500">' + esc(a.requested_by || '') + ', ' + esc(when(a.requested_at)) + '</span></td><td class="p-3">' + esc(ST[a.status] || a.status) +
+          (a.first_by ? '<br><span class="text-xs text-gray-500">First approval: ' + esc(a.first_by) + '</span>' : '') + (a.reject_note ? '<br><span class="text-xs text-red-700">' + esc(a.reject_note) + '</span>' : '') + '</td><td class="p-3">' +
+          (a.waiting_on_me ? '<button class="' + btn2 + ' mb-1" data-ok="' + esc(a.id) + '">Approve</button> <button class="text-xs text-red-700 underline" data-no="' + esc(a.id) + '">Reject</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="text-gray-600">No amendments.</p>';
+    panel.querySelectorAll('[data-ok]').forEach(function (b) { b.onclick = async function () {
+      var x = await rpc('review_result_amendment', { p_amendment: b.getAttribute('data-ok'), p_approve: true, p_note: null }); if (x) { flash(x.data.status === 'applied' ? 'Approved. The new score is in, and GPAs are updated.' : 'Approved. It now goes to the registrar.'); renderAmendments(); } }; });
+    panel.querySelectorAll('[data-no]').forEach(function (b) { b.onclick = async function () {
+      var note = prompt('Why is it rejected? The person who asked sees this.'); if (!note) return;
+      var x = await rpc('review_result_amendment', { p_amendment: b.getAttribute('data-no'), p_approve: false, p_note: note }); if (x) { flash('Rejected.'); renderAmendments(); } }; });
+  }
+
   // ------------------------------------------------------------- page
   var TABS = {
     forms: { label: 'Course forms', show: function (r) { return r.level_adviser || r.hod || r.registrar; }, draw: renderForms },
     registers: { label: 'Class registers', show: function (r) { return r.lecturer || r.hod; }, draw: renderRegisters },
-    timetable: { label: 'Timetables', show: function () { return true; }, draw: renderTimetable }
+    timetable: { label: 'Timetables', show: function () { return true; }, draw: renderTimetable },
+    results: { label: 'Result sheets', show: function (r) { return r.lecturer || r.hod || r.exams_officer || r.registrar; }, draw: renderResults },
+    amendments: { label: 'Amendments', show: function (r) { return r.lecturer || r.hod || r.exams_officer || r.registrar; }, draw: renderAmendments }
   };
   function render() {
     var tabs = Object.keys(TABS).filter(function (t) { return TABS[t].show(state.roles); });
@@ -215,8 +358,8 @@
     }).join('') + '</nav><label class="text-sm">Semester<br><select id="sem" class="' + input + '">' + state.semesters.map(function (s) {
       return '<option value="' + esc(s.id) + '"' + (s.id === state.semester ? ' selected' : '') + '>' + esc(s.label) + '</option>'; }).join('') + '</select></label></div>' +
       '<div id="flash" hidden></div><h2 class="mb-4 font-serif text-2xl text-gray-900">' + TABS[state.tab].label + '</h2><div id="panel"><p class="text-gray-600">Loading&hellip;</p></div>';
-    app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { state.tab = b.getAttribute('data-tab'); state.openReg = null; state.meeting = null; history.replaceState(null, '', '#' + state.tab); render(); }; });
-    app.querySelector('#sem').onchange = function (e) { state.semester = e.target.value; state.openReg = null; state.meeting = null; render(); };
+    app.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { state.tab = b.getAttribute('data-tab'); state.openReg = null; state.meeting = null; state.sheet = null; history.replaceState(null, '', '#' + state.tab); render(); }; });
+    app.querySelector('#sem').onchange = function (e) { state.semester = e.target.value; state.openReg = null; state.meeting = null; state.sheet = null; render(); };
     TABS[state.tab].draw();
   }
 

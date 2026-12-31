@@ -242,7 +242,7 @@
       main = '<section class="' + box + '"><h3 class="text-lg font-bold text-gray-900">This application was withdrawn</h3><p class="mt-1 text-sm text-gray-600">Contact the registrar\u2019s office if this is a mistake.</p></section>';
     } else {
       var next = status === 'accepted' ? 'Next, upload your documents for clearance below.' :
-        status === 'cleared' ? (d.settings.matric_requires_school_fees !== false && !s.has_paid_tuition ? 'You\u2019re cleared. Pay your school fees on the Payments page, and the registrar will then give you a matric number.' : 'You\u2019re cleared. The registrar will give you a matric number soon.') :
+        status === 'cleared' ? (((d.settings.fee_rules || {}).matric || 'full') !== 'none' && !s.has_paid_tuition ? 'You\u2019re cleared. Pay your school fees on the Payments page, and the registrar will then give you a matric number.' : 'You\u2019re cleared. The registrar will give you a matric number soon.') :
         'Welcome to ARRIDA College. Your ID card is ready to download.';
       main = '<section class="' + box + '"><div class="flex flex-wrap items-start justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-wide text-green-800">Admitted</p><h3 class="mt-1 text-xl font-bold text-gray-900">' + esc(pname) + (d.session ? ' \u00b7 ' + esc(d.session) : '') + '</h3>' +
         (s.matric_no ? '<p class="mt-2 text-sm text-gray-700">Matric number <b class="text-lg text-gray-900">' + esc(s.matric_no) + '</b></p>' : '') +

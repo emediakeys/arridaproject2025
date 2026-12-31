@@ -8,7 +8,7 @@
 //
 // Paste this function's address into the Paystack dashboard:
 // Settings > API Keys & Webhooks > Webhook URL.
-import { adminClient, FEES, json, metadataOf, verifyPaystack } from "../_shared/paystack.ts";
+import { adminClient, json, metadataOf, verifyPaystack } from "../_shared/paystack.ts";
 import { saveApplication } from "../_shared/application.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
@@ -27,13 +27,14 @@ function sameText(a: string, b: string) {
   return d === 0;
 }
 
-// Which fee a payment is for: the name sent with it, or else its exact amount.
-function feeTypeOf(meta: Record<string, unknown>, reference: string, kobo: number) {
+// Which fee a payment is for: the name the student portal sends with it.
+// A payment with no name (for example one made outside the portal) is left
+// for the bursar to record by hand, because part payments make the amount
+// alone a poor guide.
+function feeTypeOf(meta: Record<string, unknown>, reference: string) {
   if (reference.startsWith("APP-")) return "Application";
   const named = typeof meta.fee_type === "string" ? meta.fee_type : "";
-  if (named === "Acceptance" || named === "Tuition") return named;
-  const match = Object.entries(FEES).filter(([k, v]) => k !== "Application" && v * 100 === kobo);
-  return match.length === 1 ? match[0][0] : null;
+  return named === "Acceptance" || named === "Tuition" ? named : null;
 }
 
 async function handle(data: Record<string, any>) {
@@ -49,7 +50,7 @@ async function handle(data: Record<string, any>) {
   if (used) return console.log("already recorded", reference);
 
   const meta = metadataOf(data);
-  const feeType = feeTypeOf(meta, reference, Number(data.amount));
+  const feeType = feeTypeOf(meta, reference);
   if (!feeType) return console.log("fee type unknown, left for the bursar", reference);
 
   const { amountNaira } = await verifyPaystack(reference, feeType, email);
@@ -68,14 +69,19 @@ async function handle(data: Record<string, any>) {
     return console.log("application", r.status, r.detail ?? "", reference);
   }
 
-  const { data: student } = await db.from("students").select("admission_no").eq("email", email).maybeSingle();
-  if (!student) return console.log("no student with the payer's email", reference);
+  // The portal sends the admission number; it must belong to the payer's email.
+  const adm = typeof meta.admission_no === "string" ? meta.admission_no : "";
+  let q = db.from("students").select("admission_no, email").ilike("email", email);
+  if (adm) q = q.eq("admission_no", adm);
+  const { data: found } = await q.limit(2);
+  if (!found || found.length !== 1) return console.log("no single student matches the payer, left for the bursar", reference);
+  const student = found[0];
+  // The bill in the database works out the balance, receipt and paid flags.
   const { error } = await db.from("payments").insert({
-    reference, admission_no: student.admission_no, amount: amountNaira, fee_type: feeType, status: "Success",
+    reference, admission_no: student.admission_no, amount: amountNaira, fee_type: feeType,
+    status: "Success", method: "paystack",
   });
   if (error && error.code !== "23505") throw error;
-  const flag = feeType === "Acceptance" ? { has_paid_acceptance: true } : { has_paid_tuition: true };
-  await db.from("students").update(flag).eq("admission_no", student.admission_no);
   console.log(feeType, "recorded", reference);
 }
 

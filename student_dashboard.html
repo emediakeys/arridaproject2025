@@ -19,6 +19,8 @@
     <script src="https://js.paystack.co/v1/inline.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="assets/js/admission-tab.js"></script>
+    <script src="assets/js/receipt.js"></script>
+    <script src="assets/js/fees-tab.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 
     <style>
@@ -712,8 +714,10 @@
                             }
                            </div>
                        </div>`;
+                    } else if (window.ArridaFees && await window.ArridaFees.render(content, { db, student: studentData, say: showMessage, busy: setLoading, done: () => refreshStudentData(studentData.user_id) })) {
+                        // Fees page: bills, balances, instalments and receipts.
                     } else {
-                        // Payments Tab
+                        // Older payments page, until the fees tables are on the database.
                         content.innerHTML = `<div class="max-w-4xl mx-auto">
                            <div class="grid md:grid-cols-2 gap-6">
                                <div class="bg-white p-6 rounded-xl shadow-sm border ${studentData.hasPaidTuition ? 'border-green-500' : 'border-gray-300'}">
@@ -876,6 +880,15 @@
         }
 
         window.initPayment = function (amount, type) {
+            // With the fees tables in place, the bill decides the amount and
+            // instalments are allowed; the amount passed here is ignored.
+            if (window.ArridaFees) {
+                return window.ArridaFees.pay(type, { db, student: studentData, say: showMessage, busy: setLoading, done: () => refreshStudentData(studentData.user_id) })
+                    .catch(() => window.initPaymentOld(amount, type));
+            }
+            return window.initPaymentOld(amount, type);
+        }
+        window.initPaymentOld = function (amount, type) {
             const handler = PaystackPop.setup({
                 key: PAYSTACK_PUBLIC_KEY,
                 email: studentData.email,

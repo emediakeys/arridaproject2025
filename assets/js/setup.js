@@ -90,6 +90,7 @@
         { k: 'amount', l: 'Amount (\u20a6)', t: 'number', req: true, money: true },
         { k: 'programme_id', l: 'Programme', t: 'ref', ref: 'programmes', empty: 'Every programme' },
         { k: 'level', l: 'Year', t: 'number', empty: 'Every year' },
+        { k: 'session_id', l: 'Session', t: 'ref', ref: 'academic_sessions', empty: 'Every session' },
         { k: 'applies_to', l: 'Who pays', t: 'select', opts: ['all', 'new', 'returning'], names: { all: 'Everyone', 'new': 'New students', returning: 'Returning students' } },
         { k: 'allow_instalments', l: 'Instalments allowed', t: 'bool' },
         { k: 'min_first_payment', l: 'Smallest first payment (\u20a6)', t: 'number', money: true, hide: true },

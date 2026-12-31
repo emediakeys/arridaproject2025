@@ -294,6 +294,8 @@
   async function renderSettings() {
     var panel = document.getElementById('panel');
     var r = await db.from('college_settings').select('*').order('sort_order');
+    // Fee rules and the receipt note are the Bursary's, on the bursary page.
+    if (!r.error) r.data = r.data.filter(function (s) { return !/^fee_|^receipt_/.test(s.key); });
     if (r.error) { panel.innerHTML = '<p class="text-sm text-red-700">' + esc(msg(r.error)) + '</p>'; return; }
     panel.innerHTML = '<p class="mb-5 max-w-3xl text-sm text-gray-600">These are the school\u2019s own decisions. The starting values are placeholders, so please replace anything marked \u201cSchool to confirm\u201d. Changes apply to letters and matric numbers made after you save. Every change is logged with your name.</p>' +
       '<div class="space-y-4">' + r.data.map(function (s) {

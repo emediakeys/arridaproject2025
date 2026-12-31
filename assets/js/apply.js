@@ -29,6 +29,14 @@
   var part = 1;
   var passportBlob = null;
   var lastStudent = null;
+  // The form fee as the bursar has set it; the value in config.js is only a
+  // fallback until the database answers.
+  var FEE = Number(cfg.APPLICATION_FEE_NAIRA) || 7500;
+  function payLabel() { return 'Pay \u20A6' + FEE.toLocaleString('en-NG') + ' and submit'; }
+  db.rpc('application_fee').then(function (r) {
+    var n = Number(r && r.data);
+    if (n > 0) { FEE = n; if (!btnPay.disabled) btnPay.textContent = payLabel(); }
+  });
 
   // Programme chosen on the programmes page
   var wanted = new URLSearchParams(location.search).get('course');
@@ -191,7 +199,7 @@
 
   function busy(on, label) {
     btnPay.disabled = on; btnBack.disabled = on;
-    btnPay.textContent = on ? (label || 'Please wait...') : 'Pay \u20A67,500 and submit';
+    btnPay.textContent = on ? (label || 'Please wait...') : payLabel();
   }
 
   async function ensureAccount(email, password) {
@@ -237,7 +245,7 @@
     if (pending.started && data.code === 'not_paid') {
       // The payment window was lost before paying: nothing was charged.
       localStorage.removeItem(PENDING_KEY);
-      btnPay.textContent = 'Pay \u20A67,500 and submit';
+      btnPay.textContent = payLabel();
       return say('Your last payment did not go through, so nothing was charged. Your answers are still here. Choose your documents again and press Pay when you are ready.');
     }
     btnPay.textContent = 'Try saving again';
@@ -298,7 +306,7 @@
       var handler = PaystackPop.setup({
         key: cfg.PAYSTACK_PUBLIC_KEY,
         email: email,
-        amount: cfg.APPLICATION_FEE_NAIRA * 100,
+        amount: FEE * 100,
         currency: 'NGN',
         ref: reference,
         // The details also travel with the payment, so the college can finish

@@ -270,12 +270,13 @@
     body.innerHTML = (admin ? '<form id="add-staff" class="mb-6 rounded border border-gray-200 bg-white p-5"><h3 class="font-semibold text-gray-900 mb-1">Add a staff member</h3><p class="text-sm text-gray-600 mb-4">They need an account first. Use the email they signed up with.</p><div class="grid gap-4 md:grid-cols-3"><input id="s_name" required maxlength="120" placeholder="Full name" class="rounded border border-gray-300 px-3 py-2 text-sm"><input id="s_email" type="email" required placeholder="Email" class="rounded border border-gray-300 px-3 py-2 text-sm"><button class="rounded bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Add</button></div></form>' : '<p class="mb-4 text-sm text-gray-600">Admins add staff and give them roles.</p>') +
       '<div class="space-y-3">' + r[0].data.map(function (s) {
         var mine = roles.filter(function (x) { return x.user_id === s.user_id; });
-        return '<div class="rounded border border-gray-200 bg-white p-4"><div class="flex flex-wrap items-baseline gap-x-3"><b class="text-gray-900">' + esc(s.full_name) + '</b><span class="text-sm text-gray-500">' + esc(s.email || '') + '</span>' + (s.active ? '' : '<span class="text-xs text-red-700">Not active</span>') + '</div>' +
+        return '<div class="rounded border border-gray-200 bg-white p-4"><div class="flex flex-wrap items-baseline gap-x-3"><b class="text-gray-900">' + esc(s.full_name) + '</b><span class="text-sm text-gray-500">' + esc(s.email || '') + '</span>' + (s.active ? '' : '<span class="text-xs text-red-700">Switched off, no access</span>') +
+          (admin && s.user_id !== (state.me && state.me.id) ? '<button data-active="' + s.user_id + '" data-on="' + (s.active ? '0' : '1') + '" class="ml-auto text-xs ' + (s.active ? 'text-red-700' : 'text-green-800') + ' underline">' + (s.active ? 'Switch off' : 'Switch back on') + '</button>' : '') + '</div>' +
           '<ul class="mt-2 flex flex-wrap gap-2">' + (mine.length ? mine.map(function (x) {
             var where = x.programme_id ? ' \u00b7 ' + label('programmes', x.programme_id) : x.department_id ? ' \u00b7 ' + label('departments', x.department_id) : '';
             return '<li class="rounded bg-green-50 px-2 py-1 text-xs text-green-900">' + esc(ROLE_NAMES[x.role] + where) + (admin ? ' <button data-drop="' + x.id + '" class="ml-1 text-red-700" aria-label="Remove role">\u00d7</button>' : '') + '</li>';
           }).join('') : '<li class="text-xs text-gray-500">No role yet</li>') + '</ul>' +
-          (admin ? '<form data-role="' + s.user_id + '" class="mt-3 flex flex-wrap gap-2"><select class="rounded border border-gray-300 px-2 py-1 text-sm">' + ROLES.map(function (k) { return '<option value="' + k + '">' + ROLE_NAMES[k] + '</option>'; }).join('') + '</select><select class="rounded border border-gray-300 px-2 py-1 text-sm"><option value="">Whole college</option>' + state.refs.programmes.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('') + '</select><button class="rounded border border-green-700 px-3 py-1 text-sm text-green-800">Give role</button></form>' : '') +
+          (admin ? '<form data-role="' + s.user_id + '" class="mt-3 flex flex-wrap gap-2"><select class="rounded border border-gray-300 px-2 py-1 text-sm">' + ROLES.map(function (k) { return '<option value="' + k + '">' + ROLE_NAMES[k] + '</option>'; }).join('') + '</select><select class="rounded border border-gray-300 px-2 py-1 text-sm" aria-label="Where the role applies"><option value="">Whole college</option><optgroup label="Department">' + state.refs.departments.map(function (p) { return '<option value="d:' + p.id + '">' + esc(p.name) + '</option>'; }).join('') + '</optgroup><optgroup label="Programme">' + state.refs.programmes.map(function (p) { return '<option value="p:' + p.id + '">' + esc(p.name) + '</option>'; }).join('') + '</optgroup></select><button class="rounded border border-green-700 px-3 py-1 text-sm text-green-800">Give role</button></form>' : '') +
           '</div>';
       }).join('') + '</div>' + (hod && !admin ? '<p class="mt-4 text-sm text-gray-600">Heads of department assign lecturers to courses from the course list once lecturer pages are ready.</p>' : '');
 
@@ -289,10 +290,22 @@
     body.querySelectorAll('form[data-role]').forEach(function (f) {
       f.onsubmit = async function (e) {
         e.preventDefault();
-        var s = f.querySelectorAll('select');
-        var x = await db.from('staff_roles').insert({ user_id: f.getAttribute('data-role'), role: s[0].value, programme_id: s[1].value || null }).select();
+        var s = f.querySelectorAll('select'), where = s[1].value;
+        if (s[0].value === 'hod' && where.indexOf('d:') !== 0) return flash('Pick the department this head of department runs.', true);
+        if (s[0].value === 'admin' && where) return flash('The admin role is for the whole college. Pick Whole college, or give a narrower role.', true);
+        var x = await db.from('staff_roles').insert({ user_id: f.getAttribute('data-role'), role: s[0].value,
+          programme_id: where.indexOf('p:') === 0 ? where.slice(2) : null, department_id: where.indexOf('d:') === 0 ? where.slice(2) : null }).select();
         if (x.error) return flash(friendly(x.error), true);
         flash('Role given.'); renderStaff();
+      };
+    });
+    body.querySelectorAll('[data-active]').forEach(function (b) {
+      b.onclick = async function () {
+        var on = b.getAttribute('data-on') === '1';
+        if (!on && !confirm('Switch this staff member off? They keep their roles but can\u2019t use any of them until switched back on.')) return;
+        var x = await db.from('staff').update({ active: on }).eq('user_id', b.getAttribute('data-active')).select();
+        if (x.error || !x.data.length) return flash(x.error ? friendly(x.error) : 'Your role can\u2019t change this.', true);
+        flash(on ? 'Switched back on.' : 'Switched off.'); renderStaff();
       };
     });
     body.querySelectorAll('[data-drop]').forEach(function (b) {

@@ -875,6 +875,7 @@
                 key: PAYSTACK_PUBLIC_KEY,
                 email: studentData.email,
                 amount: amount * 100,
+                metadata: { fee_type: type },
                 callback: function (res) {
                     setLoading(true, "Verifying...");
                     db.functions.invoke('paystack-verify', { body: { reference: res.reference, feeType: type } })

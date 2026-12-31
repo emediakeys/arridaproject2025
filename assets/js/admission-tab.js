@@ -47,12 +47,12 @@
     doc.setFillColor(0, 0, 0);
     for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) doc.rect(x + c * cell, y + r * cell, cell + 0.02, cell + 0.02, 'F');
   }
-  function imageData(url) {
+  function imageData(url, type) {
     return new Promise(function (ok) {
       if (!url) return ok(null);
       var img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = function () {
-        try { var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); ok(c.toDataURL('image/jpeg', 0.9)); }
+        try { var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0); ok(c.toDataURL(type || 'image/jpeg', 0.92)); }
         catch (e) { ok(null); }
       };
       img.onerror = function () { ok(null); };
@@ -67,7 +67,7 @@
     var s = me.data;
     var q = await Promise.all([
       db.from('college_settings').select('key,value'),
-      s.programme_id ? db.from('programmes').select('id,name,code,award,duration_years,required_subjects,min_credits,max_sittings,jamb_required').eq('id', s.programme_id).maybeSingle() : Promise.resolve({ data: null }),
+      s.programme_id ? db.from('programmes').select('id,name,code,award,duration_years,required_subjects,min_credits,max_sittings,jamb_required,department:departments(name)').eq('id', s.programme_id).maybeSingle() : Promise.resolve({ data: null }),
       s.entry_session_id ? db.from('academic_sessions').select('name').eq('id', s.entry_session_id).maybeSingle() : db.from('academic_sessions').select('name').eq('is_current', true).maybeSingle(),
       db.from('fee_items').select('amount,programme_id').eq('category', 'Acceptance').eq('active', true),
       db.from('olevel_results').select('*').eq('admission_no', s.admission_no).order('exam_year').order('subject'),
@@ -149,45 +149,116 @@
     };
   }
 
+  // The admission letter, laid out like a printed board admission letter:
+  // crest and college header, a title band, the student's photo beside a
+  // bordered table of their details, the wording from Settings, the
+  // signer, and a QR code that checks the letter. Drawn fully in code, so
+  // it prints sharp and needs no template picture.
+  var GREEN = [15, 58, 29], GOLD = [195, 154, 34], TINT = [236, 244, 238];
+  function letterPdf(d, st, img) {
+    var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+    var W = 210, H = 297, L = 18, R = W - 18;
+    var v = letterVals(d, st), p = d.programme || {};
+    var serif = 'Times', sans = 'Helvetica';
+    // Frame
+    doc.setDrawColor.apply(doc, GREEN); doc.setLineWidth(0.8); doc.rect(8, 8, W - 16, H - 16);
+    doc.setDrawColor.apply(doc, GOLD); doc.setLineWidth(0.3); doc.rect(10, 10, W - 20, H - 20);
+    // Header
+    var y = 16;
+    if (img.logo) doc.addImage(img.logo, 'JPEG', L, y, 24, 21.5);
+    doc.setTextColor.apply(doc, GREEN); doc.setFont(sans, 'bold'); doc.setFontSize(14);
+    doc.text('ARRIDA COLLEGE OF HEALTH SCIENCE TECHNOLOGY', 118, y + 7, { align: 'center' });
+    doc.setTextColor(40, 40, 40); doc.setFont(sans, 'normal'); doc.setFontSize(9.5);
+    doc.text('Bakin Iku, Kaduna Road, Suleja, Niger State', 118, y + 13, { align: 'center' });
+    doc.text('arridainfo@gmail.com  \u00b7  0803 857 8902  \u00b7  0802 826 7789', 118, y + 18, { align: 'center' });
+    y += 26;
+    doc.setDrawColor.apply(doc, GREEN); doc.setLineWidth(0.9); doc.line(L, y, R, y);
+    doc.setDrawColor.apply(doc, GOLD); doc.setLineWidth(0.4); doc.line(L, y + 1.3, R, y + 1.3);
+    y += 7;
+    doc.setTextColor(60, 60, 60); doc.setFont(sans, 'bold'); doc.setFontSize(8.5);
+    doc.text('OFFICE OF THE REGISTRAR', L, y);
+    doc.setFont(sans, 'normal');
+    doc.text('Date: ' + day(d.s.admitted_at || new Date()), R, y, { align: 'right' });
+    // Title band
+    y += 5;
+    doc.setFillColor.apply(doc, GREEN); doc.rect(L, y, R - L, 11, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont(sans, 'bold'); doc.setFontSize(13.5);
+    doc.text(String(d.settings.letter_title || 'Offer of provisional admission').toUpperCase(), W / 2, y + 7.4, { align: 'center' });
+    y += 11;
+    doc.setFillColor.apply(doc, GOLD); doc.rect(L, y, R - L, 1, 'F');
+    y += 6;
+    // Details table with the photo on the right
+    var rows = [
+      ['Application number', d.s.admission_no],
+      d.s.matric_no ? ['Matric number', d.s.matric_no] : null,
+      ['Full name', v.name.toUpperCase()],
+      ['Programme', p.name || v.programme],
+      p.award ? ['Award', p.award + (p.duration_years ? ', ' + p.duration_years + (p.duration_years === 1 ? ' year' : ' years') : '')] : null,
+      p.department && p.department.name ? ['Department', p.department.name] : null,
+      ['Session', v.session],
+      ['Level of entry', d.s.current_level ? String(d.s.current_level) : '100'],
+      ['Mode of entry', d.s.jamb_no ? 'JAMB (UTME)' : 'College application'],
+      d.s.jamb_no ? ['JAMB registration number', d.s.jamb_no] : null,
+      ['Date of admission', day(d.s.admitted_at || new Date())],
+      v.deadline && !d.s.has_paid_acceptance ? ['Accept by', v.deadline] : null
+    ].filter(Boolean);
+    var tx = L, tw = 132, lw = 46, rh = 7.4, ty = y;
+    doc.setLineWidth(0.25); doc.setDrawColor(150, 160, 150);
+    rows.forEach(function (r, i) {
+      var ry = ty + i * rh;
+      doc.setFillColor.apply(doc, TINT); doc.rect(tx, ry, lw, rh, 'FD');
+      doc.rect(tx + lw, ry, tw - lw, rh, 'S');
+      doc.setTextColor(60, 60, 60); doc.setFont(sans, 'normal'); doc.setFontSize(8.5);
+      doc.text(r[0], tx + 2, ry + 4.9);
+      doc.setTextColor(0, 0, 0); doc.setFont(sans, 'bold'); doc.setFontSize(9.5);
+      var val = doc.splitTextToSize(String(r[1] == null ? '' : r[1]), tw - lw - 4)[0];
+      doc.text(val, tx + lw + 2, ry + 4.9);
+    });
+    var px = R - 34, pw = 34, ph = 41;
+    doc.setDrawColor.apply(doc, GREEN); doc.setLineWidth(0.5); doc.rect(px - 1, ty - 1, pw + 2, ph + 2);
+    if (img.photo) doc.addImage(img.photo, 'JPEG', px, ty, pw, ph);
+    else { doc.setFont(sans, 'normal'); doc.setFontSize(8); doc.setTextColor(120, 120, 120); doc.text('Passport photo', px + pw / 2, ty + ph / 2, { align: 'center' }); }
+    doc.setFont(sans, 'normal'); doc.setFontSize(7.5); doc.setTextColor(90, 90, 90);
+    doc.text('Passport photograph', px + pw / 2, ty + ph + 5, { align: 'center' });
+    y = ty + Math.max(rows.length * rh, ph + 6) + 9;
+    // Wording
+    doc.setTextColor(0, 0, 0); doc.setFont(serif, 'normal'); doc.setFontSize(11.5);
+    var first = (st.firstName || v.name.split(' ')[0] || '').trim();
+    doc.text('Dear ' + (first || 'Candidate') + ',', L, y);
+    y += 7;
+    var size = 11.5, paras = fill(d.settings.letter_body, v).split(/\n\s*\n/), lh, blocks;
+    // Shrink the wording a little if a long letter would run into the signature.
+    for (; size >= 9.5; size -= 0.5) {
+      doc.setFontSize(size); lh = size * 0.3528 * 1.4;
+      blocks = paras.map(function (t) { return doc.splitTextToSize(t.replace(/\s*\n\s*/g, ' ').trim(), R - L); });
+      var need = blocks.reduce(function (n, b) { return n + b.length * lh + 3; }, 0);
+      if (y + need < H - 72) break;
+    }
+    blocks.forEach(function (b) { doc.text(b, L, y, { lineHeightFactor: 1.4 }); y += b.length * lh + 3; });
+    // Signature and QR code
+    var sy = Math.max(y + 10, H - 66);
+    doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.3); doc.line(L, sy + 12, L + 62, sy + 12);
+    doc.setFont(sans, 'bold'); doc.setFontSize(10.5);
+    doc.text(String(d.settings.letter_signatory || ''), L, sy + 17);
+    doc.setFont(sans, 'normal'); doc.setFontSize(9.5);
+    doc.text(String(d.settings.letter_signatory_title || 'Registrar'), L, sy + 22);
+    var qs = 30, qx = R - qs, qy = sy - 2;
+    drawQr(doc, verifyUrl(d.s.verify_code), qx, qy, qs);
+    doc.setFont(sans, 'normal'); doc.setFontSize(7.5); doc.setTextColor(60, 60, 60);
+    doc.text('Scan to check this letter', qx + qs / 2, qy + qs + 4, { align: 'center' });
+    doc.setFont(sans, 'bold'); doc.text('Code ' + d.s.verify_code, qx + qs / 2, qy + qs + 8, { align: 'center' });
+    // Footer
+    doc.setFillColor.apply(doc, GREEN); doc.rect(10, H - 22, W - 20, 12, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont(sans, 'normal'); doc.setFontSize(7.8);
+    doc.text('This letter is valid only if its code matches the college record at ' + location.host + '/verify.html.', W / 2, H - 16.8, { align: 'center' });
+    doc.text('Any change to it makes it void. Bring it, with your original documents, on the day of physical clearance.', W / 2, H - 12.8, { align: 'center' });
+    return doc;
+  }
+
   async function downloadLetter(d, st) {
     try { await loadQr(); } catch (e) { return alert('The QR code could not load. Check your connection and try again.'); }
-    var doc = new window.jspdf.jsPDF();
-    var w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight();
-    var head = document.getElementById('schoolLetterhead');
-    var top = 70;
-    if (head && head.complete && head.naturalHeight) doc.addImage(head, 'JPEG', 0, 0, w, h);
-    else {
-      top = 45;
-      doc.setFont('Helvetica', 'bold'); doc.setFontSize(15); doc.text('ARRIDA COLLEGE OF HEALTH SCIENCE TECHNOLOGY', w / 2, 22, { align: 'center' });
-      doc.setFont('Helvetica', 'normal'); doc.setFontSize(10); doc.text('Suleja, Niger State', w / 2, 28, { align: 'center' });
-      doc.setDrawColor(15, 58, 29); doc.setLineWidth(0.6); doc.line(20, 33, w - 20, 33);
-    }
-    var v = letterVals(d, st), L = 25;
-    doc.setTextColor(0, 0, 0); doc.setFontSize(11); doc.setFont('Helvetica', 'normal');
-    doc.text('Date: ' + day(d.s.admitted_at || new Date()), w - 25, top - 8, { align: 'right' });
-    doc.setFont('Helvetica', 'bold');
-    doc.text(v.name.toUpperCase(), L, top);
-    doc.setFont('Helvetica', 'normal');
-    doc.text('Application number: ' + d.s.admission_no, L, top + 6);
-    if (d.s.matric_no) doc.text('Matric number: ' + d.s.matric_no, L, top + 12);
-    var y = top + 24;
-    doc.setFont('Helvetica', 'bold'); doc.setFontSize(13);
-    var title = String(d.settings.letter_title || 'Offer of provisional admission').toUpperCase();
-    doc.text(title, w / 2, y, { align: 'center' });
-    var tw = doc.getTextWidth(title); doc.setLineWidth(0.2); doc.line(w / 2 - tw / 2, y + 1.5, w / 2 + tw / 2, y + 1.5);
-    y += 12;
-    doc.setFont('Helvetica', 'normal'); doc.setFontSize(11.5);
-    var lines = doc.splitTextToSize(fill(d.settings.letter_body, v), w - 50);
-    doc.text(lines, L, y, { lineHeightFactor: 1.45 });
-    y += lines.length * 11.5 * 0.3528 * 1.45 + 18;
-    doc.text(String(d.settings.letter_signatory || ''), L, y);
-    doc.setFont('Helvetica', 'bold'); doc.text(String(d.settings.letter_signatory_title || 'Registrar'), L, y + 6);
-    var qy = Math.min(Math.max(y - 12, 0), h - 50);
-    drawQr(doc, verifyUrl(d.s.verify_code), w - 25 - 32, qy, 32);
-    doc.setFont('Helvetica', 'normal'); doc.setFontSize(8);
-    doc.text('Scan to check this letter', w - 25 - 16, qy + 37, { align: 'center' });
-    doc.text('Code ' + d.s.verify_code, w - 25 - 16, qy + 41, { align: 'center' });
-    doc.save('Admission_Letter_' + d.s.admission_no + '.pdf');
+    var img = await Promise.all([imageData('assets/img/logo.webp'), imageData(st.passport)]);
+    letterPdf(d, st, { logo: img[0], photo: img[1] }).save('Admission_Letter_' + d.s.admission_no + '.pdf');
   }
 
   async function downloadIdCard(d, st, photoUrl) {
@@ -298,5 +369,5 @@
     return true;
   }
 
-  window.ArridaAdmission = { render: render };
+  window.ArridaAdmission = { render: render, letterPdf: letterPdf };
 })();

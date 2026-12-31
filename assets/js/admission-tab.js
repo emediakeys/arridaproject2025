@@ -163,6 +163,17 @@
     // Frame
     doc.setDrawColor.apply(doc, GREEN); doc.setLineWidth(0.8); doc.rect(8, 8, W - 16, H - 16);
     doc.setDrawColor.apply(doc, GOLD); doc.setLineWidth(0.3); doc.rect(10, 10, W - 20, H - 20);
+    // Watermark: the crest, large and faint, with the college name in a light
+    // diagonal pattern, drawn first so everything else prints over it.
+    if (doc.GState) {
+      doc.setGState(new doc.GState({ opacity: 0.07 }));
+      if (img.logo) doc.addImage(img.logo, 'JPEG', W / 2 - 55, 105, 110, 98.5);
+      doc.setGState(new doc.GState({ opacity: 0.05 }));
+      doc.setTextColor.apply(doc, GREEN); doc.setFont('Helvetica', 'bold'); doc.setFontSize(11);
+      for (var wr = 0, wy = 64; wy < H - 20; wr++, wy += 20)
+        for (var wx = -30; wx < W; wx += 56) doc.text('ARRIDA COLLEGE', wx + (wr % 2 ? 28 : 0), wy, { angle: 30 });
+      doc.setGState(new doc.GState({ opacity: 1 }));
+    }
     // Header
     var y = 16;
     if (img.logo) doc.addImage(img.logo, 'JPEG', L, y, 24, 21.5);
